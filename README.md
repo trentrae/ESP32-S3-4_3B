@@ -3,7 +3,7 @@
 ## What You Got
 
 A complete, GitHub-ready ESPHome rental property display package with:
-- ✅ Modern Gizmo-Boss theme (dark mode)
+- ✅ Modern theme (dark mode)
 - ✅ 5 complete pages (Status, Alarm, Locks, Lights, Logs)
 - ✅ Full Alarmo integration with keypad
 - ✅ Live updates and countdown timers
@@ -29,7 +29,7 @@ esphome-rental-display-gizmo-theme/
 └── layouts/
     ├── main.yaml                 # LVGL orchestrator
     ├── fonts.yaml                # Material Design Icons
-    ├── colors.yaml               # Gizmo-Boss color palette
+    ├── colors.yaml               # Color palette
     ├── update_intervals.yaml     # Live 1-second updates
     │
     └── pages/
@@ -45,7 +45,7 @@ esphome-rental-display-gizmo-theme/
 ### Option 1: Create New Repo on GitHub
 
 1. **Go to GitHub.com** and create a new repository
-   - Name: `esphome-rental-display-gizmo-theme`
+   - Name: `esphome-rental-display`
    - Description: "Modern rental property display with Alarmo integration"
    - Public or Private (your choice)
    - Don't initialize with README (we have one)
@@ -55,9 +55,9 @@ esphome-rental-display-gizmo-theme/
    cd esphome-rental-display-gizmo-theme
    git init
    git add .
-   git commit -m "Initial commit - Gizmo theme rental display"
+   git commit -m "Initial commit -rental display"
    git branch -M main
-   git remote add origin https://github.com/YOUR_USERNAME/esphome-rental-display-gizmo-theme.git
+   git remote add origin https://github.com/YOUR_USERNAME/esphome-rental-display.git
    git push -u origin main
    ```
 

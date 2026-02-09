@@ -1,0 +1,45 @@
+# substitutions.yaml.example
+# Copy this file to substitutions.yaml and customize with your entity IDs
+
+substitutions:
+  # Display Settings
+  property_name: "Elk Ridge"
+  
+  # Entity IDs - Update these to match YOUR Home Assistant entities
+  
+  # Lights
+  living_room_light: "light.living_room"
+  # kitchen_light: "light.kitchen"
+  # bedroom_light: "light.bedroom"
+  # bathroom_light: "light.bathroom"
+  
+  # Locks & Doors
+  front_door_lock: "lock.front_door"
+  south_garage_door: "cover.konnected_6f4aa8_garage_door"
+  # back_door_lock: "lock.back_door"
+  # supply_room_lock: "lock.supply_room"
+  
+  # Door/Window Sensors
+  front_door_sensor: "binary_sensor.front_door_contact"
+  back_door_sensor: "binary_sensor.back_door_contact"
+  south_garage_sensor: "binary_sensor.south_garage_door"
+  # supply_door_sensor: "binary_sensor.supply_room_door"
+  
+  # Alarm System
+  alarm_panel: "alarm_control_panel.alarmo"
+  
+  # Temperature Sensors
+  outside_temp: "sensor.outside_temperature"
+  # inside_temp: "sensor.inside_temperature"
+  
+  # Pin Configuration (ESP32-S3)
+  display_cs_pin: "45"
+  display_clk_pin: "47"
+  display_data0_pin: "21"
+  display_data1_pin: "48"
+  display_data2_pin: "40"
+  display_data3_pin: "39"
+  backlight_pin: "1"
+  touch_sda_pin: "4"
+  touch_scl_pin: "8"
+  touch_int_pin: "3"

@@ -1,0 +1,133 @@
+# common.yaml - Sensors, Scripts, and Global Variables
+
+# Time Component
+time:
+  - platform: homeassistant
+    id: ha_time
+
+# Global Variables
+globals:
+  - id: entered_code
+    type: std::string
+    initial_value: '""'
+  
+  - id: pending_action
+    type: std::string
+    initial_value: '""'
+
+# Home Assistant Sensors
+sensor:
+  # WiFi Signal Strength
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    id: wifi_signal_strength
+    update_interval: 60s
+    internal: true
+  
+  # Outside Temperature
+  - platform: homeassistant
+    id: outside_temp_sensor
+    entity_id: ${outside_temp}
+    internal: true
+  
+  # Alarm Delay Time (for countdown)
+  - platform: homeassistant
+    id: alarm_delay_time
+    entity_id: ${alarm_panel}
+    attribute: delay
+    internal: true
+
+# Text Sensors
+text_sensor:
+  # Alarm State
+  - platform: homeassistant
+    id: alarm_state
+    entity_id: ${alarm_panel}
+    internal: true
+
+# Binary Sensors - Lights
+binary_sensor:
+  - platform: homeassistant
+    id: living_room_light_state
+    entity_id: ${living_room_light}
+    attribute: is_on
+    internal: true
+  
+  # Locks
+  - platform: homeassistant
+    id: front_door_locked
+    entity_id: ${front_door_lock}
+    attribute: is_locked
+    internal: true
+  
+  # Door/Window Sensors
+  - platform: homeassistant
+    id: garage_door_open
+    entity_id: ${south_garage_sensor}
+    internal: true
+  
+  - platform: homeassistant
+    id: back_door_sensor_open
+    entity_id: ${back_door_sensor}
+    internal: true
+  
+  - platform: homeassistant
+    id: front_door_sensor_open
+    entity_id: ${front_door_sensor}
+    internal: true
+
+# Scripts for Alarm Control
+script:
+  # Arm Away
+  - id: arm_away_script
+    then:
+      - homeassistant.service:
+          service: alarm_control_panel.alarm_arm_away
+          data:
+            entity_id: ${alarm_panel}
+            code: !lambda 'return id(entered_code);'
+  
+  # Arm Home
+  - id: arm_home_script
+    then:
+      - homeassistant.service:
+          service: alarm_control_panel.alarm_arm_home
+          data:
+            entity_id: ${alarm_panel}
+            code: !lambda 'return id(entered_code);'
+  
+  # Arm Night
+  - id: arm_night_script
+    then:
+      - homeassistant.service:
+          service: alarm_control_panel.alarm_arm_night
+          data:
+            entity_id: ${alarm_panel}
+            code: !lambda 'return id(entered_code);'
+  
+  # Arm Vacation
+  - id: arm_vacation_script
+    then:
+      - homeassistant.service:
+          service: alarm_control_panel.alarm_arm_vacation
+          data:
+            entity_id: ${alarm_panel}
+            code: !lambda 'return id(entered_code);'
+  
+  # Arm Custom Bypass
+  - id: arm_custom_bypass_script
+    then:
+      - homeassistant.service:
+          service: alarm_control_panel.alarm_arm_custom_bypass
+          data:
+            entity_id: ${alarm_panel}
+            code: !lambda 'return id(entered_code);'
+  
+  # Disarm
+  - id: disarm_script
+    then:
+      - homeassistant.service:
+          service: alarm_control_panel.alarm_disarm
+          data:
+            entity_id: ${alarm_panel}
+            code: !lambda 'return id(entered_code);'

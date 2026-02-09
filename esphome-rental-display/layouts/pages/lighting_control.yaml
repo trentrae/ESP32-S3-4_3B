@@ -1,0 +1,272 @@
+# lighting_control.yaml - Lighting Controls Page
+
+# Header Bar
+- obj:
+    width: 800
+    height: 60
+    bg_color: 0x1C1C1E
+    border_width: 0
+    align: TOP_MID
+    widgets:
+      - label:
+          text: "LIGHTING CONTROL"
+          text_font: roboto_24
+          text_color: 0xFFFFFF
+          align: CENTER
+
+# Main Content Area
+- obj:
+    x: 0
+    y: 60
+    width: 800
+    height: 410
+    bg_color: 0x1C1C1E
+    border_width: 0
+    scrollable: true
+    scroll_dir: VER
+    scrollbar_mode: OFF
+    widgets:
+      # Living Room Light Card
+      - obj:
+          x: 20
+          y: 20
+          width: 740
+          height: 120
+          bg_color: 0x2C2C2E
+          border_width: 0
+          radius: 12
+          pad_all: 15
+          clickable: true
+          on_click:
+            - homeassistant.service:
+                service: light.toggle
+                data:
+                  entity_id: ${living_room_light}
+          widgets:
+            - label:
+                text: "Living Room"
+                text_font: roboto_16
+                text_color: 0x8E8E93
+                align: TOP_LEFT
+            
+            - label:
+                id: living_room_light_icon
+                text: "\U000F0335"
+                text_font: mdi_48
+                text_color: 0x8E8E93
+                align: CENTER
+                x: -200
+                y: 10
+            
+            - label:
+                id: living_room_toggle_text
+                text: "OFF"
+                text_font: roboto_24
+                text_color: 0x8E8E93
+                align: CENTER
+                x: -50
+                y: 8
+            
+            - label:
+                id: living_room_brightness_pct
+                text: "0%"
+                text_font: roboto_16
+                text_color: 0x8E8E93
+                align: CENTER
+                x: 100
+                y: 10
+
+      # Placeholder for future lights
+      - obj:
+          x: 20
+          y: 155
+          width: 740
+          height: 100
+          bg_color: 0x2C2C2E
+          border_width: 0
+          radius: 12
+          pad_all: 15
+          widgets:
+            - label:
+                text: "Additional lights will appear here"
+                text_font: roboto_16
+                text_color: 0x8E8E93
+                align: CENTER
+
+      # Quick Actions
+      - label:
+          x: 20
+          y: 270
+          text: "QUICK ACTIONS"
+          text_font: roboto_14
+          text_color: 0x8E8E93
+
+      - obj:
+          x: 20
+          y: 295
+          width: 355
+          height: 70
+          bg_color: 0x0A84FF
+          border_width: 0
+          radius: 12
+          clickable: true
+          on_click:
+            - homeassistant.service:
+                service: light.turn_on
+                data:
+                  entity_id: ${living_room_light}
+          widgets:
+            - label:
+                text: "ALL LIGHTS ON"
+                text_font: roboto_16
+                text_color: 0xFFFFFF
+                align: CENTER
+
+      - obj:
+          x: 395
+          y: 295
+          width: 355
+          height: 70
+          bg_color: 0x3A3A3C
+          border_width: 0
+          radius: 12
+          clickable: true
+          on_click:
+            - homeassistant.service:
+                service: light.turn_off
+                data:
+                  entity_id: ${living_room_light}
+          widgets:
+            - label:
+                text: "ALL LIGHTS OFF"
+                text_font: roboto_16
+                text_color: 0xFFFFFF
+                align: CENTER
+
+# Bottom Navigation
+- obj:
+    width: 800
+    height: 70
+    bg_color: 0x2C2C2E
+    border_width: 0
+    align: BOTTOM_MID
+    widgets:
+      - obj:
+          x: 0
+          y: 0
+          width: 160
+          height: 70
+          bg_color: 0x2C2C2E
+          clickable: true
+          on_click:
+            - lvgl.page.show: page_main_status
+          widgets:
+            - label:
+                text: "\U000F02DC"
+                text_font: mdi_24
+                text_color: 0x8E8E93
+                align: CENTER
+                y: -8
+            - label:
+                text: "STATUS"
+                text_font: roboto_14
+                text_color: 0x8E8E93
+                align: CENTER
+                y: 12
+      
+      - obj:
+          x: 160
+          y: 0
+          width: 160
+          height: 70
+          bg_color: 0x2C2C2E
+          clickable: true
+          on_click:
+            - lvgl.page.show: page_alarm_control
+          widgets:
+            - label:
+                text: "\U000F0341"
+                text_font: mdi_24
+                text_color: 0x8E8E93
+                align: CENTER
+                y: -8
+            - label:
+                text: "ALARM"
+                text_font: roboto_14
+                text_color: 0x8E8E93
+                align: CENTER
+                y: 12
+      
+      - obj:
+          x: 320
+          y: 0
+          width: 160
+          height: 70
+          bg_color: 0x2C2C2E
+          clickable: true
+          on_click:
+            - lvgl.page.show: page_locks_doors
+          widgets:
+            - label:
+                text: "\U000F033E"
+                text_font: mdi_24
+                text_color: 0x8E8E93
+                align: CENTER
+                y: -8
+            - label:
+                text: "LOCKS"
+                text_font: roboto_14
+                text_color: 0x8E8E93
+                align: CENTER
+                y: 12
+      
+      # Current page - highlighted
+      - obj:
+          x: 480
+          y: 0
+          width: 160
+          height: 70
+          bg_color: 0x2C2C2E
+          widgets:
+            - label:
+                text: "\U000F0335"
+                text_font: mdi_24
+                text_color: 0x0A84FF
+                align: CENTER
+                y: -8
+            - label:
+                text: "LIGHTS"
+                text_font: roboto_14
+                text_color: 0x0A84FF
+                align: CENTER
+                y: 12
+            - obj:
+                width: 40
+                height: 3
+                bg_color: 0x0A84FF
+                radius: 2
+                align: BOTTOM_MID
+                y: -5
+      
+      - obj:
+          x: 640
+          y: 0
+          width: 160
+          height: 70
+          bg_color: 0x2C2C2E
+          clickable: true
+          on_click:
+            - lvgl.page.show: page_access_logs
+          widgets:
+            - label:
+                text: "\U000F0249"
+                text_font: mdi_24
+                text_color: 0x8E8E93
+                align: CENTER
+                y: -8
+            - label:
+                text: "LOGS"
+                text_font: roboto_14
+                text_color: 0x8E8E93
+                align: CENTER
+                y: 12

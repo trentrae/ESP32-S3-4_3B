@@ -1,0 +1,41 @@
+# ESPHome Rental Property Display - Main Configuration
+# Gizmo-Boss Theme
+# https://github.com/YOUR_USERNAME/esphome-rental-display-gizmo-theme
+
+esphome:
+  name: rental-property-display
+  friendly_name: "Rental Property Display"
+  
+# Import configurations
+packages:
+  device: !include device.yaml
+  common: !include common.yaml
+  substitutions: !include substitutions.yaml
+
+# WiFi and API from secrets
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  
+  # Enable fallback hotspot
+  ap:
+    ssid: "Rental Display Fallback"
+    password: !secret wifi_password
+
+# Enable Home Assistant API
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+# Enable OTA updates
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+# Enable logging
+logger:
+  level: INFO
+
+# Web server for diagnostics
+web_server:
+  port: 80

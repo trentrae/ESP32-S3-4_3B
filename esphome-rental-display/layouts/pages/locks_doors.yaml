@@ -1,0 +1,334 @@
+# Locks & Doors Page - Gizmo-Boss Theme
+
+# Header Bar
+- obj:
+    width: 800
+    height: 60
+    bg_color: 0x1C1C1E
+    border_width: 0
+    align: TOP_MID
+    widgets:
+      - label:
+          text: "LOCKS & DOORS"
+          text_font: roboto_24
+          text_color: 0xFFFFFF
+          align: CENTER
+
+# Main Content Area
+- obj:
+    x: 0
+    y: 60
+    width: 800
+    height: 410
+    bg_color: 0x1C1C1E
+    border_width: 0
+    scrollable: true
+    scroll_dir: VER
+    scrollbar_mode: OFF
+    widgets:
+      # Row 1: Front Door & Garage
+      - obj:
+          x: 20
+          y: 20
+          width: 360
+          height: 110
+          bg_color: 0x2C2C2E
+          border_width: 0
+          radius: 12
+          pad_all: 15
+          widgets:
+            - label:
+                text: "Front Door"
+                text_font: roboto_16
+                text_color: 0x8E8E93
+                align: TOP_LEFT
+            
+            - label:
+                id: front_door_icon_locks
+                text: "\U000F033E"
+                text_font: mdi_48
+                text_color: 0x8E8E93
+                align: CENTER
+                x: -80
+                y: 10
+            
+            - label:
+                id: front_door_status_locks
+                text: "Unknown"
+                text_font: roboto_20
+                text_color: 0x8E8E93
+                align: CENTER
+                x: 40
+                y: 10
+
+      - obj:
+          x: 400
+          y: 20
+          width: 360
+          height: 110
+          bg_color: 0x2C2C2E
+          border_width: 0
+          radius: 12
+          pad_all: 15
+          clickable: true
+          on_click:
+            - homeassistant.service:
+                service: cover.toggle
+                data:
+                  entity_id: ${south_garage_door}
+          widgets:
+            - label:
+                text: "Garage Door"
+                text_font: roboto_16
+                text_color: 0x8E8E93
+                align: TOP_LEFT
+            
+            - label:
+                id: garage_icon_locks
+                text: "\U000F12D3"
+                text_font: mdi_48
+                text_color: 0x8E8E93
+                align: CENTER
+                x: -80
+                y: 10
+            
+            - label:
+                id: garage_status_locks
+                text: "Unknown"
+                text_font: roboto_20
+                text_color: 0x8E8E93
+                align: CENTER
+                x: 40
+                y: 10
+
+      # Row 2: Back Door & Supply Room
+      - obj:
+          x: 20
+          y: 145
+          width: 360
+          height: 110
+          bg_color: 0x2C2C2E
+          border_width: 0
+          radius: 12
+          pad_all: 15
+          widgets:
+            - label:
+                text: "Back Door"
+                text_font: roboto_16
+                text_color: 0x8E8E93
+                align: TOP_LEFT
+            
+            - label:
+                id: back_door_icon_locks
+                text: "\U000F081D"
+                text_font: mdi_48
+                text_color: 0x8E8E93
+                align: CENTER
+                x: -80
+                y: 10
+            
+            - label:
+                id: back_door_status_locks
+                text: "Unknown"
+                text_font: roboto_20
+                text_color: 0x8E8E93
+                align: CENTER
+                x: 40
+                y: 10
+
+      - obj:
+          x: 400
+          y: 145
+          width: 360
+          height: 110
+          bg_color: 0x2C2C2E
+          border_width: 0
+          radius: 12
+          pad_all: 15
+          widgets:
+            - label:
+                text: "Supply Room"
+                text_font: roboto_16
+                text_color: 0x8E8E93
+                align: TOP_LEFT
+            
+            - label:
+                id: supply_lock_icon
+                text: "\U000F033E"
+                text_font: mdi_48
+                text_color: 0x8E8E93
+                align: CENTER
+                x: -80
+                y: 10
+            
+            - label:
+                id: supply_lock_status
+                text: "Unknown"
+                text_font: roboto_14
+                text_color: 0x8E8E93
+                align: CENTER
+                x: 40
+                y: 0
+            
+            - label:
+                id: supply_door_status
+                text: "Door Closed"
+                text_font: roboto_14
+                text_color: 0x8E8E93
+                align: CENTER
+                x: 40
+                y: 20
+
+      # Security Summary Card
+      - obj:
+          x: 20
+          y: 270
+          width: 740
+          height: 100
+          bg_color: 0x2C2C2E
+          border_width: 0
+          radius: 12
+          pad_all: 15
+          widgets:
+            - label:
+                text: "SECURITY SUMMARY"
+                text_font: roboto_14
+                text_color: 0x8E8E93
+                align: TOP_MID
+                y: 5
+            
+            - label:
+                id: security_summary
+                text: "All secured"
+                text_font: roboto_20
+                text_color: 0x30D158
+                align: CENTER
+                y: 10
+
+# Bottom Navigation
+- obj:
+    width: 800
+    height: 70
+    bg_color: 0x2C2C2E
+    border_width: 0
+    align: BOTTOM_MID
+    widgets:
+      - obj:
+          x: 0
+          y: 0
+          width: 160
+          height: 70
+          bg_color: 0x2C2C2E
+          clickable: true
+          on_click:
+            - lvgl.page.show: page_main_status
+          widgets:
+            - label:
+                text: "\U000F02DC"
+                text_font: mdi_24
+                text_color: 0x8E8E93
+                align: CENTER
+                y: -8
+            - label:
+                text: "STATUS"
+                text_font: roboto_14
+                text_color: 0x8E8E93
+                align: CENTER
+                y: 12
+      
+      - obj:
+          x: 160
+          y: 0
+          width: 160
+          height: 70
+          bg_color: 0x2C2C2E
+          clickable: true
+          on_click:
+            - lvgl.page.show: page_alarm_control
+          widgets:
+            - label:
+                text: "\U000F0341"
+                text_font: mdi_24
+                text_color: 0x8E8E93
+                align: CENTER
+                y: -8
+            - label:
+                text: "ALARM"
+                text_font: roboto_14
+                text_color: 0x8E8E93
+                align: CENTER
+                y: 12
+      
+      # Current page - highlighted
+      - obj:
+          x: 320
+          y: 0
+          width: 160
+          height: 70
+          bg_color: 0x2C2C2E
+          widgets:
+            - label:
+                text: "\U000F033E"
+                text_font: mdi_24
+                text_color: 0x0A84FF
+                align: CENTER
+                y: -8
+            - label:
+                text: "LOCKS"
+                text_font: roboto_14
+                text_color: 0x0A84FF
+                align: CENTER
+                y: 12
+            - obj:
+                width: 40
+                height: 3
+                bg_color: 0x0A84FF
+                radius: 2
+                align: BOTTOM_MID
+                y: -5
+      
+      - obj:
+          x: 480
+          y: 0
+          width: 160
+          height: 70
+          bg_color: 0x2C2C2E
+          clickable: true
+          on_click:
+            - lvgl.page.show: page_hvac_utilities
+          widgets:
+            - label:
+                text: "\U000F0335"
+                text_font: mdi_24
+                text_color: 0x8E8E93
+                align: CENTER
+                y: -8
+            - label:
+                text: "LIGHTS"
+                text_font: roboto_14
+                text_color: 0x8E8E93
+                align: CENTER
+                y: 12
+      
+      - obj:
+          x: 640
+          y: 0
+          width: 160
+          height: 70
+          bg_color: 0x2C2C2E
+          clickable: true
+          on_click:
+            - lvgl.page.show: page_access_logs
+          widgets:
+            - label:
+                text: "\U000F0249"
+                text_font: mdi_24
+                text_color: 0x8E8E93
+                align: CENTER
+                y: -8
+            - label:
+                text: "LOGS"
+                text_font: roboto_14
+                text_color: 0x8E8E93
+                align: CENTER
+                y: 12

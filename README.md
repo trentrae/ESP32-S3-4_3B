@@ -1,12 +1,24 @@
 # Elk Ridge panel
 
-An ESPHome/LVGL security panel for the Waveshare ESP32-S3-Touch-LCD-4.3B,
-800 × 480. Seven pages, two themes, and an alarm state machine that runs on the
-ESP32 rather than in Home Assistant.
+An ESPHome/LVGL security panel for Waveshare ESP32-S3 touch displays. Seven
+pages, two themes, and an alarm state machine that runs on the ESP32 rather
+than in Home Assistant.
+
+One codebase, any number of houses, two boards:
+
+| Board | Resolution | Device file |
+|---|---|---|
+| Waveshare ESP32-S3-Touch-LCD-4.3B | 800 × 480 | `elk-ridge.yaml` |
+| Waveshare ESP32-S3-Touch-LCD-7B | 1024 × 600 | `emeraldtide.yaml` |
 
 ```
 esphome run elk-ridge.yaml
+esphome run emeraldtide.yaml
 ```
+
+A device file is three lines: a **property** (which house, which entities),
+a **board** (which hardware), and the shared **core**. See
+[Adding a property](#adding-a-property).
 
 Open `mockups/index.html` first. The mockups are the layout source of truth —
 every number in `packages/ui/` came off them, and if the build and a mockup
@@ -62,17 +74,25 @@ decide it by.
 ## Layout
 
 ```
-elk-ridge.yaml              board, network, packages, boot
-substitutions.yaml.example  every entity id and every tunable number
-secrets.yaml.example        wifi, api/ota encryption key, alarm code
+elk-ridge.yaml              a device: property + board + core
+emeraldtide.yaml            another device
+properties/
+  _template.yaml            every entity id and tunable number - copy per house
+  <house>.yaml              gitignored: one per house
+boards/
+  waveshare-4.3b.yaml       800 x 480: display, touch, PSRAM, backlight, font sizes
+  waveshare-7b.yaml         1024 x 600: the same contract
+secrets.yaml.example        wifi, api/ota encryption key
 include/panel.h             the runtime palette + formatting helpers
 packages/
-  hardware.yaml             display, touch, PSRAM, I/O expander
+  core.yaml                 network, api, ota, boot, and the package list
   theme.yaml                the night palette as color:, eleven fonts, icons
   sensors.yaml              doors, lights, propane, temperature, staleness
   alarm.yaml                the state machine, timers, bypass, code, lockout
   ui.yaml                   the lvgl: component - theme defaults and pages
-  ui/                       one file per screen, plus the repeated cards
+  ui/                       one file per screen, plus the repeated cards (800 x 480)
+  ui_1024x600.yaml, ui_1024x600/
+                            GENERATED from ui.yaml + ui/ - do not edit
   ui_scripts.yaml           navigation, and everything binding state to the UI
   theme_switch.yaml         day / night
   ha_mirror.yaml            optional one-way push to Home Assistant
@@ -81,6 +101,7 @@ mockups/                    sixteen standalone screens - open index.html
 docs/DIVERGENCES.md         where the build departs from the design, and why
 docs/MIGRATION.md           what changed from the previous config
 tools/check-palette.py      keeps the two copies of the palette in step
+tools/scale_ui.py           regenerates the 1024 x 600 screens
 ```
 
 ---
@@ -89,12 +110,13 @@ tools/check-palette.py      keeps the two copies of the palette in step
 
 ```bash
 cp secrets.yaml.example secrets.yaml
-cp substitutions.yaml.example substitutions.yaml
+cp properties/_template.yaml properties/<house>.yaml
 ```
 
-Fill in both. `substitutions.yaml` carries the entity ids and every tunable
+Fill in both. The property file carries the entity ids and every tunable
 number — timers, staleness windows, the propane threshold, the day/night lux
 thresholds. Nothing in `packages/` should need editing to change a number.
+One `secrets.yaml` serves every device in the repo.
 
 Generate the API key with:
 
@@ -111,14 +133,45 @@ pip install esphome
 esphome run elk-ridge.yaml   # USB the first time, OTA after
 ```
 
-Built and verified on **ESPHome 2026.9.0**: `esphome config` passes with no
-warnings and the firmware compiles — RAM 36.7 %, flash 17.4 % of 8 MB, before
-the LVGL draw buffers, which live in PSRAM. It needs a version with the
-`mipi_rgb` display platform and the `ESP32-S3-TOUCH-LCD-4.3` model, and
-`homeassistant.action` — 2025.x or newer.
+---
 
-**Nothing here has been flashed to hardware.** The layout numbers come off the
-mockups and the arithmetic closes, but no pixel has been seen on a panel.
+## Adding a property
+
+1. `cp properties/_template.yaml properties/<house>.yaml` and fill it in.
+   Every slot you do not have - a fourth door, lights 9-12, a second climate
+   zone, a propane tank - is pointed at `none.unused`.
+2. `cp elk-ridge.yaml <house>.yaml` and change the two paths: your property
+   file, and `boards/waveshare-4.3b.yaml` or `boards/waveshare-7b.yaml`.
+3. `esphome run <house>.yaml`.
+
+**Unused slots are hidden, not shown as faults.** Lights and climate zones
+close up; door cards move into the first grid positions; a house with no
+climate zones loses the CLIMATE tab; a house with no tank loses the propane
+tile and the other two Home tiles grow to fill the rail. A slot pointed at a
+real entity that never reports still goes amber — that is a fault, not an
+absence.
+
+The on/off light slots (7-12) take a `switch.*` or a `light.*` you do not
+need to dim; the dimmable slots (1-6) take `light.*` only.
+
+`properties/*.yaml` is gitignored because this repository is public and a
+property file is a map of a house's locks. Keep your copies somewhere backed
+up, or make the repo private and drop the ignore rule.
+
+## Adding a board
+
+Copy the nearest `boards/*.yaml`. A board provides the chip and display
+config, `lvgl_buffer_size`, the fifteen `fs_*` font sizes, and four backlight
+scripts - `backlight_on`, `backlight_off`, `backlight_follow`,
+`backlight_max` - and includes the build of the screens for its resolution.
+A new resolution means a new target in `tools/scale_ui.py`.
+
+Built on **ESPHome 2026.9.0**. It needs the `mipi_rgb` display platform,
+the `waveshare_io_ch32v003` component for the 7B, and `homeassistant.action`.
+
+The 4.3B build runs on hardware. The 7B build reuses the pins and timings
+of a 7B config that ran on the same board, but the scaled layout and the new
+display platform have not been seen on a panel yet.
 
 The first compile downloads IBM Plex Sans, IBM Plex Mono and the Material
 Design Icons webfont, so it needs a working internet connection. They are
@@ -140,7 +193,7 @@ which is why the code is checked here and not in Alarmo.
 everything built on top of it — automations, notifications, the mobile app —
 keeps working. It is a one-way push; the panel never reads that entity back, so
 the two cannot disagree about who is in charge. Delete the `mirror:` line from
-`elk-ridge.yaml` if you do not want it. The panel also publishes a plain
+`packages/core.yaml` if you do not want it. The panel also publishes a plain
 `Panel alarm state` text sensor, which is the better thing to automate against
 if you are starting fresh.
 
@@ -168,9 +221,14 @@ card four and six times over, so they are written as one loop.
 ## Before you commit
 
 ```bash
+python tools/scale_ui.py         # after any edit under packages/ui/
 esphome config elk-ridge.yaml    # schema, ids, substitutions - no compile
+esphome config emeraldtide.yaml  # the other board
 python tools/check-palette.py    # the palette agrees in all three places
 ```
+
+`python tools/scale_ui.py --check` exits non-zero if the 1024 × 600 copy is
+behind its source.
 
 The second one guards the duplication the design forces: the night palette
 exists both as `color:` ids in `packages/theme.yaml` and in the tables in

@@ -1,7 +1,7 @@
 # =============================================================================
 # page_sleep - the panel asleep
 #
-# One black rectangle covering all 800 x 480, and its only job is to swallow
+# One black rectangle covering the whole screen, and its only job is to swallow
 # the tap that wakes the panel.
 #
 # Without it, sleeping would mean "backlight off, page_home still live", and

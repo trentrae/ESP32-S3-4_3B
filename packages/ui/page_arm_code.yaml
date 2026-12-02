@@ -31,19 +31,19 @@
       - label:
           id: code_kicker
           text: "ARMING"
-          text_font: f_label_13
+          text_font: f_label
           text_letter_space: 2
           text_color: c_text_muted
       - label:
           id: code_mode
           text: "Away"
-          text_font: f_headline_25
+          text_font: f_headline
           text_color: c_ember
           margin_top: 6
       - label:
           id: code_hint
           text: "Enter your ${code_length}-digit code. The system arms as soon as the last digit lands."
-          text_font: f_body_15
+          text_font: f_body
           text_color: c_text_secondary
           width: 300
           height: 66
@@ -100,12 +100,12 @@
             - label:
                 id: code_attempts_icon
                 text: "\U000F0341"
-                text_font: mdi_15
+                text_font: mdi_inline
                 text_color: c_text_muted
             - label:
                 id: code_attempts
                 text: "Enter your code"
-                text_font: f_body_15
+                text_font: f_body
                 text_color: c_text_muted
                 flex_grow: 1
 
@@ -133,7 +133,7 @@
             - label:
                 id: code_cancel_tx
                 text: "Cancel"
-                text_font: f_row_17
+                text_font: f_row
                 text_color: c_btn_text
                 align: CENTER
 
@@ -173,7 +173,7 @@
       - label:
           id: key_clear_tx
           text: "Clear"
-          text_font: f_body_15
+          text_font: f_body
           text_color: c_text_muted
           align: CENTER
 
@@ -198,6 +198,6 @@
       - label:
           id: key_back_tx
           text: "\U000F0B5C"
-          text_font: mdi_27
+          text_font: mdi_badge
           text_color: c_text_muted
           align: CENTER

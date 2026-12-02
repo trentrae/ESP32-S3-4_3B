@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.1.0 — Several houses, two boards
+
+- **7" support.** `boards/waveshare-7b.yaml` runs the panel on the Waveshare
+  ESP32-S3-Touch-LCD-7B at 1024 × 600, with PWM backlight dimming to the
+  tokens' day and night levels. Its screens are generated from `packages/ui/`
+  by `tools/scale_ui.py` (`docs/DIVERGENCES.md` #8).
+- **One file per house.** `properties/<house>.yaml` holds identity, entities
+  and tunables; `properties/_template.yaml` documents every key. A device file
+  is property + board + `packages/core.yaml`. `elk-ridge.yaml` and
+  `emeraldtide.yaml` are the first two.
+- **Unused slots.** Any door, light or climate slot, or the propane tile,
+  pointed at `none.unused` is hidden and left out of every count
+  (`docs/DIVERGENCES.md` #9).
+- On/off light slots accept a `light.*` as well as a `switch.*`.
+- Font ids are role names (`f_body`, `mdi_row`); sizes come from the board.
+- The fallback hotspot is named after `device_name`.
+
 ## 2.0.0 — Elk Ridge redesign
 
 Rebuilt against the Elk Ridge UI design package. The previous five-page config

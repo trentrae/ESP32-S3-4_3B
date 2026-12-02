@@ -1,7 +1,7 @@
 # =============================================================================
 # page_countdown - design/screens.md "page_exit_delay"
 #
-# NO TAB BAR AND NO HEADER. The whole 800 x 480 is one message.
+# NO TAB BAR AND NO HEADER. The whole screen is one message.
 #
 # One page serves all three countdown screens, restyled by refresh_countdown:
 #   page_exit_delay   ember ring, "Leave now",      Cancel + Arm now
@@ -36,7 +36,7 @@
       - label:
           id: cd_kicker
           text: "ARMING AWAY"
-          text_font: f_label_13
+          text_font: f_label
           text_letter_space: 3
           text_color: c_ember
 
@@ -53,13 +53,13 @@
             - label:
                 id: cd_seconds
                 text: "0"
-                text_font: f_value_66
+                text_font: f_value_xl
                 text_color: c_text_primary
                 align: CENTER
             - label:
                 id: cd_alert
                 text: "\U000F002A"
-                text_font: mdi_27
+                text_font: mdi_badge
                 text_color: c_red
                 align: CENTER
                 hidden: true
@@ -81,12 +81,12 @@
             - label:
                 id: cd_headline
                 text: "Leave now"
-                text_font: f_headline_25
+                text_font: f_headline
                 text_color: c_text_primary
             - label:
                 id: cd_sub
                 text: ""
-                text_font: f_body_15
+                text_font: f_body
                 text_color: c_exit_sub_text
 
       - obj:
@@ -121,7 +121,7 @@
                   - label:
                       id: cd_cancel_tx
                       text: "Cancel"
-                      text_font: f_title_21
+                      text_font: f_title
                       text_color: c_exit_btn_text
                       align: CENTER
             - button:
@@ -155,10 +155,10 @@
                   - label:
                       id: cd_confirm_icon
                       text: "\U000F0CC8"
-                      text_font: mdi_27
+                      text_font: mdi_badge
                       text_color: c_ember_on
                   - label:
                       id: cd_confirm_tx
                       text: "Arm now"
-                      text_font: f_title_21
+                      text_font: f_title
                       text_color: c_ember_on

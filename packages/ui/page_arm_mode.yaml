@@ -28,13 +28,13 @@
       - label:
           id: arm_title
           text: "Choose a mode"
-          text_font: f_title_21
+          text_font: f_title
           text_color: c_text_primary
           flex_grow: 1
       - label:
           id: arm_cancel
           text: "Cancel"
-          text_font: f_body_15
+          text_font: f_body
           text_color: c_text_secondary
           bg_color: c_btn_bg
           bg_opa: COVER
@@ -142,7 +142,7 @@
       - label:
           id: arm_bypass_text
           text: ""
-          text_font: f_body_15
+          text_font: f_body
           text_color: c_amber_muted
           flex_grow: 1
           long_mode: DOT

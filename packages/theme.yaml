@@ -103,44 +103,44 @@ font:
   # The security state word on Home. Uppercase only:
   # DISARMED / ARMED AWAY / ARMED STAY / ARMED NIGHT / ARMING / ALARM
   - file: { type: gfonts, family: "IBM Plex Sans", weight: 600 }
-    id: f_display_50
-    size: 50
+    id: f_display
+    size: ${fs_display}
     bpp: 4
     glyphs: "ADEGHILMNRSTWY "
 
   # Arming mode names, "Leave now", the mode name on the code screen.
   - file: { type: gfonts, family: "IBM Plex Sans", weight: 700 }
-    id: f_headline_25
-    size: 25
+    id: f_headline
+    size: ${fs_headline}
     bpp: 4
     glyphsets: [GF_Latin_Core]
 
   # Screen titles and primary action labels.
   - file: { type: gfonts, family: "IBM Plex Sans", weight: 600 }
-    id: f_title_21
-    size: 21
+    id: f_title
+    size: ${fs_title}
     bpp: 4
     glyphsets: [GF_Latin_Core]
 
   # List rows, card names, tile headline values.
   - file: { type: gfonts, family: "IBM Plex Sans", weight: 600 }
-    id: f_row_17
-    size: 17
+    id: f_row
+    size: ${fs_row}
     bpp: 4
     glyphsets: [GF_Latin_Core]
 
   # Descriptions, log entries, secondary button labels.
   - file: { type: gfonts, family: "IBM Plex Sans", weight: 400 }
-    id: f_body_15
-    size: 15
+    id: f_body
+    size: ${fs_body}
     bpp: 4
     glyphsets: [GF_Latin_Core]
 
   # Tab labels, state chips, small-caps section labels, filter chips.
   # Tracking is applied per widget with text_letter_spacing, not baked in.
   - file: { type: gfonts, family: "IBM Plex Sans", weight: 600 }
-    id: f_label_13
-    size: 13
+    id: f_label
+    size: ${fs_label}
     bpp: 4
     glyphsets: [GF_Latin_Core]
 
@@ -148,29 +148,29 @@ font:
 
   # Exit / entry delay countdown. Digits only.
   - file: { type: gfonts, family: "IBM Plex Mono", weight: 500 }
-    id: f_value_66
-    size: 66
+    id: f_value_xl
+    size: ${fs_value_xl}
     bpp: 4
     glyphs: "0123456789-"
 
   # Tile values - temperature, propane percentage.
   - file: { type: gfonts, family: "IBM Plex Mono", weight: 500 }
-    id: f_value_34
-    size: 34
+    id: f_value_lg
+    size: ${fs_value_lg}
     bpp: 4
     glyphs: "0123456789.%- Of"
 
   # Keypad digits, light brightness percentages.
   - file: { type: gfonts, family: "IBM Plex Mono", weight: 500 }
-    id: f_value_26
-    size: 26
+    id: f_value_md
+    size: ${fs_value_md}
     bpp: 4
     glyphs: "0123456789%- Onf"
 
   # Timestamps, inline numerics, tile sub-readings.
   - file: { type: gfonts, family: "IBM Plex Mono", weight: 400 }
-    id: f_meta_13
-    size: 13
+    id: f_meta
+    size: ${fs_meta}
     bpp: 4
     glyphsets: [GF_Latin_Core]
 
@@ -180,8 +180,8 @@ font:
   # hierarchy screens.md asks for. 15 glyphs of flash buys the mockup back.
   # See docs/DIVERGENCES.md.
   - file: { type: gfonts, family: "IBM Plex Mono", weight: 500 }
-    id: f_clock_19
-    size: 19
+    id: f_clock
+    size: ${fs_clock}
     bpp: 4
     glyphs: "0123456789:APM -"
 
@@ -195,15 +195,15 @@ font:
   - file: &mdi
       type: web
       url: "https://github.com/Templarian/MaterialDesign-Webfont/raw/master/fonts/materialdesignicons-webfont.ttf"
-    id: mdi_15
-    size: 15
+    id: mdi_inline
+    size: ${fs_icon_inline}
     bpp: 4
     # thermometer, propane-tank-outline, clock-outline, lock-outline
     glyphs: ["\U000F050F", "\U000F1358", "\U000F0150", "\U000F0341"]
 
   - file: *mdi
-    id: mdi_20
-    size: 20
+    id: mdi_row
+    size: ${fs_icon_row}
     bpp: 4
     # wifi, wifi-off, cog-outline, alert-outline, chevron-right,
     # lock-outline, lock-open-variant-outline, door-closed, door-open,
@@ -225,8 +225,8 @@ font:
              "\U000F0403", "\U000F0135", "\U000F0131"]
 
   - file: *mdi
-    id: mdi_25
-    size: 25
+    id: mdi_tab
+    size: ${fs_icon_tab}
     bpp: 4
     # home-outline, shield-outline, lock-outline, lightbulb-outline,
     # format-list-bulleted, thermostat
@@ -234,8 +234,8 @@ font:
              "\U000F0393"]
 
   - file: *mdi
-    id: mdi_27
-    size: 27
+    id: mdi_badge
+    size: ${fs_icon_badge}
     bpp: 4
     # shield-check-outline, shield-home-outline, shield-lock-outline,
     # weather-night, backspace-outline, exit-run, alert-outline,

@@ -185,6 +185,22 @@ inline int unknown() { return AMBER; }
 inline int alarm() { return RED; }
 inline int automation() { return BLUE; }
 
+// --- unused slots -------------------------------------------------------------
+// Every door, light and climate slot, and the propane tile, is a fixed widget.
+// A property with fewer of them points the spare slot at the placeholder
+// entity below, and the slot is then not drawn and not counted - rather than
+// sitting on the amber "not reporting" face forever, which is what a real
+// entity that never reports gets.
+//
+// It has to be a syntactically valid entity id, because ESPHome validates
+// every homeassistant platform's entity_id at compile time. Home Assistant
+// simply never sends anything for it.
+static const char *const UNUSED_ENTITY = "none.unused";
+
+inline bool slot_used(const char *entity) {
+  return std::strcmp(entity, UNUSED_ENTITY) != 0;
+}
+
 // --- door states ------------------------------------------------------------
 static const int DOOR_SECURE = 0;
 static const int DOOR_OPEN = 1;
@@ -300,7 +316,7 @@ inline const char *mode_name(int mode) {
   }
 }
 
-// f_label_13 renders these; the countdown kicker is small caps by design, not
+// f_label renders these; the countdown kicker is small caps by design, not
 // by transform, so the strings are spelled out rather than upper-cased at
 // runtime.
 inline const char *arming_kicker(int mode) {

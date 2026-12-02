@@ -53,6 +53,16 @@ globals:
     restore_value: false
     initial_value: "{false, false, false, false}"
 
+  # Which of the four slots this property actually has. A slot whose entity is
+  # none.unused is hidden by layout_slots and skipped by every count, so a
+  # two-door house reads "All 2 secure", not "2 secure, 2 unknown".
+  - id: g_door_used
+    type: bool[4]
+    restore_value: false
+    initial_value: >-
+      {panel::slot_used("${door1_entity}"), panel::slot_used("${door2_entity}"),
+       panel::slot_used("${door3_entity}"), panel::slot_used("${door4_entity}")}
+
   # --- activity log (page_activity shows the newest five) -------------------
   - id: g_log_time
     type: std::vector<std::string>
@@ -376,7 +386,7 @@ sensor:
       - script.execute: evaluate_theme
 
 # =============================================================================
-# Link health lives in elk-ridge.yaml, on the api: block itself.
+# Link health lives in packages/core.yaml, on the api: block itself.
 #
 # The header dot goes amber when anything is stale. With the API down every
 # Home Assistant sensor is stale by definition, so that is the first thing the

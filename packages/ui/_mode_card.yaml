@@ -44,20 +44,20 @@ obj:
           - label:
               id: mode${n}_icon
               text: "${icon}"
-              text_font: mdi_27
+              text_font: mdi_badge
               text_color: ${badge_fg}
               align: CENTER
     - label:
         id: mode${n}_name
         text: "${name}"
-        text_font: f_headline_25
+        text_font: f_headline
         text_color: c_text_primary
         margin_top: 14
     # Say what is armed and what is not.
     - label:
         id: mode${n}_desc
         text: "${desc}"
-        text_font: f_body_15
+        text_font: f_body
         text_color: ${desc_color}
         width: 206
         height: 88
@@ -75,7 +75,7 @@ obj:
     - label:
         id: mode${n}_pill
         text: "${pill}"
-        text_font: f_meta_13
+        text_font: f_meta
         text_color: ${pill_fg}
         bg_color: ${pill_bg}
         bg_opa: COVER

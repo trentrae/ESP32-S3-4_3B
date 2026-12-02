@@ -33,18 +33,18 @@
       - label:
           id: lights_title
           text: "Lights"
-          text_font: f_title_21
+          text_font: f_title
           text_color: c_text_primary
           flex_grow: 1
       - label:
           id: lights_summary
           text: ""
-          text_font: f_body_15
+          text_font: f_body
           text_color: c_text_muted
       - label:
           id: lights_all_off
           text: "All off"
-          text_font: f_body_15
+          text_font: f_body
           text_color: c_text_primary
           bg_color: c_btn_bg
           bg_opa: COVER

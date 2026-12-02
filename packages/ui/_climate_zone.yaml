@@ -43,7 +43,7 @@ obj:
           - label:
               id: cz${n}_name
               text: "${name}"
-              text_font: f_row_17
+              text_font: f_row
               text_color: c_text_primary
               flex_grow: 1
               long_mode: DOT
@@ -52,7 +52,7 @@ obj:
           - label:
               id: cz${n}_chip
               text: "IDLE"
-              text_font: f_label_13
+              text_font: f_label
               text_letter_space: 1
               text_color: c_text_muted
               bg_color: c_neutral_dot
@@ -82,12 +82,12 @@ obj:
           - label:
               id: cz${n}_now
               text: "--"
-              text_font: f_value_66
+              text_font: f_value_xl
               text_color: c_text_primary
           - label:
               id: cz${n}_now_unit
               text: "°"
-              text_font: f_title_21
+              text_font: f_title
               text_color: c_text_secondary
 
     - obj:
@@ -135,7 +135,7 @@ obj:
                 - label:
                     id: cz${n}_minus_tx
                     text: "\U000F0374"
-                    text_font: mdi_20
+                    text_font: mdi_row
                     text_color: c_text_primary
                     align: CENTER
           - obj:
@@ -156,12 +156,12 @@ obj:
                 - label:
                     id: cz${n}_set
                     text: "--"
-                    text_font: f_value_34
+                    text_font: f_value_lg
                     text_color: c_ember
                 - label:
                     id: cz${n}_set_unit
                     text: "°"
-                    text_font: f_row_17
+                    text_font: f_row
                     text_color: c_text_secondary
           - button:
               id: cz${n}_plus
@@ -183,7 +183,7 @@ obj:
                 - label:
                     id: cz${n}_plus_tx
                     text: "\U000F0415"
-                    text_font: mdi_20
+                    text_font: mdi_row
                     text_color: c_text_primary
                     align: CENTER
 
@@ -225,7 +225,7 @@ obj:
                 - label:
                     id: cz${n}_m_auto_tx
                     text: "\U000F006A"
-                    text_font: mdi_20
+                    text_font: mdi_row
                     text_color: c_text_secondary
                     align: CENTER
           - button:
@@ -249,7 +249,7 @@ obj:
                 - label:
                     id: cz${n}_m_heat_tx
                     text: "\U000F0238"
-                    text_font: mdi_20
+                    text_font: mdi_row
                     text_color: c_text_secondary
                     align: CENTER
           - button:
@@ -273,6 +273,6 @@ obj:
                 - label:
                     id: cz${n}_m_cool_tx
                     text: "\U000F0717"
-                    text_font: mdi_20
+                    text_font: mdi_row
                     text_color: c_text_secondary
                     align: CENTER

@@ -26,6 +26,6 @@ obj:
     - label:
         id: key${d}_tx
         text: "${d}"
-        text_font: f_value_26
+        text_font: f_value_md
         text_color: c_text_primary
         align: CENTER

@@ -15,6 +15,7 @@ lvgl:
     - panel_display
   touchscreens:
     - panel_touch
+  # Set per board (${lvgl_buffer_size}). On the 4.3B:
   # 12% -> ESPHome picks a 1/8 buffer, 96KB. Not a free choice: ESPHome tries
   # INTERNAL memory first for any buffer of 1/4 or smaller ("small buffers go
   # internal to improve performance"), and 800x480 at 1/4 is 192KB, which is
@@ -23,9 +24,9 @@ lvgl:
   # ESP_ERR_NO_MEM. The panel comes up looking perfect and completely offline.
   #
   # 96KB internal keeps the rendering fast and leaves Wi-Fi room to breathe.
-  buffer_size: 12%
+  buffer_size: ${lvgl_buffer_size}
   log_level: WARN
-  default_font: f_body_15
+  default_font: f_body
   page_wrap: false
 
   # LVGL's built-in theme adds borders, padding and its own accent to every

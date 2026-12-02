@@ -37,7 +37,7 @@ redoing (three at 244 px, four at ~179 px).
 
 `page_doors` draws four cards and `page_lights` draws six. The old config had
 three door-ish entities and one light. The extra slots are in
-`substitutions.yaml.example` marked `[NEW SLOT]`, pointed at plausible entity
+`substitutions.yaml.example` (now `properties/_template.yaml`) marked `[NEW SLOT]`, pointed at plausible entity
 ids that almost certainly do not exist yet:
 
 - Deck Slider (door 4)
@@ -48,7 +48,7 @@ ids that almost certainly do not exist yet:
 
 A slot pointed at a missing entity sits on the amber "not reporting" face
 forever. That is deliberate — it is the same treatment a genuinely dead sensor
-gets, and it is loud. `substitutions.yaml.example` explains how to shrink the
+gets, and it is loud. `properties/_template.yaml` explains how to shrink the
 grids if the real counts are lower.
 
 ---
@@ -79,7 +79,7 @@ for **800 × 480 landscape**, so the two never agreed; the display config and
 the UI it was driving were for different devices.
 
 The repo directory is `ESP32-S3-4_3B` and the design brief names the Waveshare
-ESP32-S3-Touch-LCD-4.3B, so `packages/hardware.yaml` is written for that board.
+ESP32-S3-Touch-LCD-4.3B, so `boards/waveshare-4.3b.yaml` is written for that board.
 
 It does not spell out a pin list. ESPHome ships a driver model for this exact
 panel, so the whole display block is:
@@ -98,7 +98,7 @@ look identical want 8/4/8 and a normal clock. A hand-copied pin list from a
 forum post for "the Waveshare 800×480 board" is very likely to be the wrong
 one, and the failure mode is a rolling or torn image rather than a clean error.
 
-Only the I2C bus and the touch interrupt are set in `substitutions.yaml`.
+Only the I2C bus and the touch interrupt are set as substitutions, at the top of the board file.
 
 If the panel you have really is the JC3248W535, the old `device.yaml` is in git
 history at commit `1c28397` — but note that the whole design is laid out for
@@ -118,3 +118,24 @@ components.
 So the previous config could not have compiled as committed. Worth knowing if
 you were planning to diff behaviour against it: there is no working build on
 the other side of this change to compare against.
+
+---
+
+## Later: one codebase, several houses and boards
+
+After the redesign shipped on the 4.3B, the repo was split so the same panel
+could run at other properties and on the 7B:
+
+| Was | Now |
+|---|---|
+| `elk-ridge.yaml` (everything) | `elk-ridge.yaml` (three includes) + `packages/core.yaml` |
+| `substitutions.yaml` | `properties/elk-ridge.yaml` - same values, minus the board pins |
+| `packages/hardware.yaml` | `boards/waveshare-4.3b.yaml`, plus the backlight scripts from `sleep.yaml` / `theme_switch.yaml` |
+| font ids `f_body_15`, `mdi_20`, ... | role names `f_body`, `mdi_row`, ...; sizes are `${fs_*}` from the board |
+| `switch.toggle` / `switch.turn_off` on lights 7-12 | `homeassistant.toggle` / `homeassistant.turn_off`, so those slots take a `light.*` too |
+| fixed slot counts | spare slots point at `none.unused` and are hidden |
+
+The old `substitutions.yaml` is no longer read and can be deleted once
+`properties/elk-ridge.yaml` is confirmed. The 7B's previous config lives in
+the `esphome-rental-display` repo, `waveshare7b/`; `properties/emeraldtide.yaml`
+was built from it.

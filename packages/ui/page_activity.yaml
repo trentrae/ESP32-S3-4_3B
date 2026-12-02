@@ -26,13 +26,13 @@
       - label:
           id: activity_title
           text: "Activity"
-          text_font: f_title_21
+          text_font: f_title
           text_color: c_text_primary
           flex_grow: 1
       - label:
           id: filter_all
           text: "All"
-          text_font: f_label_13
+          text_font: f_label
           text_color: c_ember_on
           bg_color: c_ember
           bg_opa: COVER
@@ -48,7 +48,7 @@
       - label:
           id: filter_security
           text: "Security"
-          text_font: f_label_13
+          text_font: f_label
           text_color: c_text_secondary
           bg_opa: TRANSP
           border_color: c_border_strong
@@ -64,7 +64,7 @@
       - label:
           id: filter_doors
           text: "Doors"
-          text_font: f_label_13
+          text_font: f_label
           text_color: c_text_secondary
           bg_opa: TRANSP
           border_color: c_border_strong
@@ -80,7 +80,7 @@
       - label:
           id: filter_lights
           text: "Lights"
-          text_font: f_label_13
+          text_font: f_label
           text_color: c_text_secondary
           bg_opa: TRANSP
           border_color: c_border_strong

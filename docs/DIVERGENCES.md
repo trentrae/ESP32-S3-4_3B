@@ -19,12 +19,12 @@ which is 15 px. Applied literally, the clock renders *smaller* than the date —
 the opposite of the hierarchy the same file asks for, and plainly not what the
 mockups show.
 
-`f_clock_19` is IBM Plex Mono 500 at 19 px with fifteen glyphs
+`f_clock` is IBM Plex Mono 500 at 19 px with fifteen glyphs
 (`0123456789:APM` and a space). It costs almost nothing in flash and it is the
 only added face.
 
-**To comply strictly instead:** point `hdr_time` at `f_meta_13` in
-`packages/ui/chrome.yaml` and delete `f_clock_19` from `packages/theme.yaml`.
+**To comply strictly instead:** point `hdr_time` at `f_meta` in
+`packages/ui/chrome.yaml` and delete `f_clock` from `packages/theme.yaml`.
 
 ### 2. Material Design Icons instead of a custom stroke set
 
@@ -73,20 +73,21 @@ a hard edge. Invisible at arm's length; noted so nobody goes looking.
 
 ## Forced by the hardware
 
-### 6. No backlight dimming
+### 6. No backlight dimming on the 4.3B
 
 `tokens.json` sets `backlight_percent` to 35 at night and 100 by day, and
 `theme_switching.backlight_follows_theme` is true.
 
 The stock 4.3B drives its backlight from the panel enable line on the CH422G
-expander, which is on/off. The display component owns that pin. So the day and
-night themes differ by **palette alone**, and the alarm's "wake the backlight to
-full" step is a log line rather than an action.
+expander, which is on/off. So on that board the day and night themes differ by
+**palette alone**: `backlight_follow` only logs, and `backlight_max` (the
+alarm's "wake to full") just turns the line on.
 
-`packages/hardware.yaml` has a commented LEDC block and
-`packages/theme_switch.yaml` has the two commented bodies. Wire a PWM dimmer to
-a spare GPIO, uncomment both, set `${backlight_pin}`, and the designed
-behaviour comes back with no other change.
+The 7B has a real PWM channel on its CH32V003 expander, and
+`boards/waveshare-7b.yaml` honours both levels. To get the same on a 4.3B,
+wire a PWM dimmer to a spare GPIO, uncomment the LEDC block at the bottom of
+`boards/waveshare-4.3b.yaml`, and copy the four backlight scripts from the 7B
+board file.
 
 ### 7. Staleness is link-based, not heartbeat-based
 
@@ -107,6 +108,39 @@ Home Assistant and feed it in as a numeric sensor — the state machine already
 treats `unknown` as faulted for bypass, so nothing downstream changes.
 
 ---
+
+### 8. The 7" build is scaled, not designed
+
+The mockups and `tokens.json` are drawn for 800 × 480. The 7B is 1024 × 600,
+and nobody drew it.
+
+`tools/scale_ui.py` generates its screens from `packages/ui/`: horizontal
+geometry × 1.28, vertical × 1.25, padding, radii and anything square × 1.25,
+borders unchanged. The type scale goes up by the same 1.25 in
+`boards/waveshare-7b.yaml` - fifteen `fs_*` sizes, still eleven font objects.
+
+So on the 7B every number is the token value × 1.25 or 1.28, rounded, not a
+token value. That is the second place the build departs from the
+`tokens.json`-wins rule, alongside #1. The 2.4 % difference between the two
+axes is below what the eye picks up, and the alternative - a second hand-laid
+layout - would drift from the first within a month.
+
+**If the 7B needs a real layout** (more cards per row rather than bigger
+ones), that is a design question, not a scaling one: draw it, then give
+`scale_ui.py` a per-file override rather than editing the generated copy.
+
+### 9. Unused slots disappear
+
+The mockups draw four doors, a fixed light grid, three climate zones and a
+propane tile. Houses have other numbers (`open-questions.md` #1, #2). Pointing
+a slot at `none.unused` (see `properties/_template.yaml`) hides it at boot:
+flex containers close up, door cards move into the first grid cells, a house
+with no zones loses the CLIMATE tab, and with no tank the other two Home tiles
+grow into the propane tile's space.
+
+None of those reduced layouts is drawn. A two-door Doors page leaves the
+bottom row empty rather than growing the cards, which is the conservative
+reading - the cards keep the size the mockups gave them.
 
 ## Not yet built
 

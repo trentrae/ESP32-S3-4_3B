@@ -42,7 +42,7 @@
       - label:
           id: hero_kicker
           text: "SECURITY SYSTEM"
-          text_font: f_label_13
+          text_font: f_label
           text_letter_space: 2
           text_color: c_text_muted
 
@@ -80,7 +80,7 @@
             - label:
                 id: hero_word
                 text: "DISARMED"
-                text_font: f_display_50
+                text_font: f_display
                 text_color: c_green
 
       # One sentence, written for the state. Two lines, then it clips - the
@@ -88,7 +88,7 @@
       - label:
           id: hero_sub
           text: "Waiting for Home Assistant."
-          text_font: f_body_15
+          text_font: f_body
           text_color: c_text_secondary
           width: 414
           height: 42
@@ -127,12 +127,12 @@
             - label:
                 id: hero_event_icon
                 text: "\U000F0150"
-                text_font: mdi_15
+                text_font: mdi_inline
                 text_color: c_text_muted
             - label:
                 id: hero_event_text
                 text: "Panel started"
-                text_font: f_body_15
+                text_font: f_body
                 text_color: c_text_muted
 
       # Primary action - full width, 76px. ARM SYSTEM / DISARM.
@@ -166,12 +166,12 @@
             - label:
                 id: hero_action_icon
                 text: "\U000F0CC8"
-                text_font: mdi_27
+                text_font: mdi_badge
                 text_color: c_ember_on
             - label:
                 id: hero_action_text
                 text: "ARM SYSTEM"
-                text_font: f_title_21
+                text_font: f_title
                 text_letter_space: 1
                 text_color: c_ember_on
 
@@ -231,19 +231,19 @@
                   - label:
                       id: temp_icon
                       text: "\U000F050F"
-                      text_font: mdi_15
+                      text_font: mdi_inline
                       text_color: c_text_muted
                   - label:
                       id: temp_label
                       text: "OUTSIDE"
-                      text_font: f_label_13
+                      text_font: f_label
                       text_letter_space: 2
                       text_color: c_text_muted
                       flex_grow: 1
                   - label:
                       id: temp_feels
                       text: ""
-                      text_font: f_body_15
+                      text_font: f_body
                       text_color: c_text_muted
             - obj:
                 id: temp_value_row
@@ -263,12 +263,12 @@
                   - label:
                       id: temp_value
                       text: "--"
-                      text_font: f_value_34
+                      text_font: f_value_lg
                       text_color: c_text_primary
                   - label:
                       id: temp_unit
                       text: "°F"
-                      text_font: f_row_17
+                      text_font: f_row
                       text_color: c_text_secondary
 
       # --- propane ----------------------------------------------------------
@@ -310,19 +310,19 @@
                   - label:
                       id: prop_icon
                       text: "\U000F1358"
-                      text_font: mdi_15
+                      text_font: mdi_inline
                       text_color: c_text_muted
                   - label:
                       id: prop_label
                       text: "PROPANE"
-                      text_font: f_label_13
+                      text_font: f_label
                       text_letter_space: 2
                       text_color: c_text_muted
                       flex_grow: 1
                   - label:
                       id: prop_meta
                       text: ""
-                      text_font: f_meta_13
+                      text_font: f_meta
                       text_color: c_text_muted
             - obj:
                 id: prop_value_row
@@ -342,7 +342,7 @@
                   - label:
                       id: prop_value
                       text: "--"
-                      text_font: f_value_34
+                      text_font: f_value_lg
                       text_color: c_text_primary
             - bar:
                 id: prop_bar
@@ -398,7 +398,7 @@
                   - label:
                       id: doors_badge_icon
                       text: "\U000F002A"
-                      text_font: mdi_20
+                      text_font: mdi_row
                       text_color: c_amber
                       align: CENTER
             - obj:
@@ -418,16 +418,16 @@
                   - label:
                       id: doors_label
                       text: "DOORS & GARAGE"
-                      text_font: f_label_13
+                      text_font: f_label
                       text_letter_space: 2
                       text_color: c_text_muted
                   - label:
                       id: doors_value
                       text: "Checking"
-                      text_font: f_row_17
+                      text_font: f_row
                       text_color: c_text_secondary
             - label:
                 id: doors_chevron
                 text: "\U000F0142"
-                text_font: mdi_20
+                text_font: mdi_row
                 text_color: c_text_muted

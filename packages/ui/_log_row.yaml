@@ -31,7 +31,7 @@ obj:
     - label:
         id: log${n}_time
         text: ""
-        text_font: f_meta_13
+        text_font: f_meta
         text_color: c_text_muted
         width: 68
     - obj:
@@ -45,12 +45,12 @@ obj:
     - label:
         id: log${n}_text
         text: ""
-        text_font: f_body_15
+        text_font: f_body
         text_color: c_text_primary
         flex_grow: 1
         long_mode: DOT
     - label:
         id: log${n}_src
         text: ""
-        text_font: f_body_15
+        text_font: f_body
         text_color: c_text_muted

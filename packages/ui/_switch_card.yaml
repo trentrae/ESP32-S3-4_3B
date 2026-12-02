@@ -38,7 +38,8 @@ obj:
               idx: ${idx}
         else:
           - homeassistant.action:
-              action: switch.toggle
+              # Works for a switch.* or an undimmed light.* in an on/off slot.
+              action: homeassistant.toggle
               data:
                 entity_id: ${entity}
   layout:
@@ -65,12 +66,12 @@ obj:
           - label:
               id: light${n}_icon
               text: "${icon}"
-              text_font: mdi_20
+              text_font: mdi_row
               text_color: c_text_disabled
           - label:
               id: light${n}_name
               text: "${name}"
-              text_font: f_row_17
+              text_font: f_row
               text_color: c_light_off_name
               flex_grow: 1
               long_mode: DOT
@@ -80,7 +81,7 @@ obj:
           - label:
               id: light${n}_mark
               text: "\U000F0403"
-              text_font: mdi_20
+              text_font: mdi_row
               text_color: c_amber
               hidden: true
           - obj:
@@ -126,5 +127,5 @@ obj:
     - label:
         id: light${n}_value
         text: "Off"
-        text_font: f_value_26
+        text_font: f_value_md
         text_color: c_text_disabled

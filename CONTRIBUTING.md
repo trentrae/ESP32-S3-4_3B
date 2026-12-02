@@ -18,7 +18,9 @@ dumb.
 ## Checking your work
 
 ```bash
-esphome config elk-ridge.yaml    # schema, ids, substitutions - no compile
+python tools/scale_ui.py         # regenerate the 1024 x 600 screens
+esphome config elk-ridge.yaml    # 4.3B: schema, ids, substitutions - no compile
+esphome config emeraldtide.yaml  # 7B
 python tools/check-palette.py    # the palette agrees in all three places
 ```
 
@@ -38,14 +40,14 @@ it is tappable.
 
 ## Adding an entity
 
-Everything tunable lives in `substitutions.yaml`. If a change needs a number
-edited inside `packages/`, that number probably belongs in substitutions
-instead.
+Everything about a house lives in `properties/<house>.yaml`; everything about
+a board in `boards/`. If a change needs a number edited inside `packages/`,
+that number probably belongs in one of those instead.
 
-The door and light grids are fixed at four and six because the mockups are.
-`design/open-questions.md` #1 and #2 say what the design expects at other
-counts; changing the count means redoing the grid maths in the page file, not
-just adding an entity.
+The slot counts - four doors, twelve lights, three climate zones - are fixed
+because the mockups are. Fewer is free: point the spare slots at
+`none.unused`. More means a new card in the page file, a new slot in the
+globals and loops that own it, and a re-run of `tools/scale_ui.py`.
 
 ## Commits
 

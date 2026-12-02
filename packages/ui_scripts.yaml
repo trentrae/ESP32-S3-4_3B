@@ -111,7 +111,7 @@ script:
       - lvgl.page.show: page_arm_code
       - script.execute: refresh_code
 
-  # The countdown pages are the whole 800 x 480 - no header either.
+  # The countdown pages are the whole screen - no header either.
   - id: nav_countdown
     then:
       - lambda: "id(g_in_task) = true; id(g_asleep) = false; id(g_idle_secs) = 0;"
@@ -120,6 +120,84 @@ script:
       - lvgl.widget.update: { id: tabbar, hidden: true }
       - lvgl.page.show: page_countdown
       - script.execute: refresh_countdown
+
+  # ===========================================================================
+  # Slots this property does not have
+  #
+  # Runs once at boot, before the first refresh. Every slot is a real widget,
+  # so a property with fewer doors, lights or zones points the spare ones at
+  # none.unused (see panel::slot_used) and this hides them:
+  #
+  #   lights, climate zones, the propane tile - they sit in flex containers,
+  #     so hiding one is enough; the rest close up or widen on their own.
+  #   doors - absolutely placed in a 2 x 2 grid, so the cards that remain are
+  #     moved into the first free grid positions, in slot order.
+  #   the CLIMATE tab - dropped when there are no zones, and the remaining
+  #     tabs are spread evenly across the bar.
+  #
+  # Positions are read off the widgets rather than written here, so the same
+  # script works at 800 x 480 and at 1024 x 600.
+  #
+  # Showing or hiding is a layout fact, fixed for the life of the firmware -
+  # not a state decision - which is why it lives here and not in a refresh.
+  # ===========================================================================
+  - id: layout_slots
+    then:
+      - lambda: |-
+          // --- doors: pack the used cards into the first grid cells ---------
+          lv_obj_t *cards[4] = {id(door1_card), id(door2_card), id(door3_card), id(door4_card)};
+          int32_t gx[4], gy[4];
+          for (int i = 0; i < 4; i++) {
+            lv_obj_update_layout(cards[i]);
+            gx[i] = lv_obj_get_x(cards[i]);
+            gy[i] = lv_obj_get_y(cards[i]);
+          }
+          int cell = 0;
+          for (int i = 0; i < 4; i++) {
+            if (!id(g_door_used)[i]) {
+              lv_obj_add_flag(cards[i], LV_OBJ_FLAG_HIDDEN);
+              continue;
+            }
+            lv_obj_set_pos(cards[i], gx[cell], gy[cell]);
+            cell++;
+          }
+
+          // --- lights ---------------------------------------------------------
+          lv_obj_t *lights[12] = {id(light1_card), id(light2_card), id(light3_card), id(light4_card),
+                                  id(light5_card), id(light6_card), id(light7_card), id(light8_card),
+                                  id(light9_card), id(light10_card), id(light11_card), id(light12_card)};
+          for (int i = 0; i < 12; i++)
+            if (!(id(g_light_used) & (1 << i)))
+              lv_obj_add_flag(lights[i], LV_OBJ_FLAG_HIDDEN);
+
+          // --- climate zones, and the tab if there are none -------------------
+          lv_obj_t *zones[3] = {id(cz1_card), id(cz2_card), id(cz3_card)};
+          int zones_used = 0;
+          for (int i = 0; i < 3; i++) {
+            if (id(g_climate_used)[i]) zones_used++;
+            else lv_obj_add_flag(zones[i], LV_OBJ_FLAG_HIDDEN);
+          }
+          if (zones_used == 0) {
+            lv_obj_t *tabs[6] = {id(tab1), id(tab2), id(tab3), id(tab4), id(tab5), id(tab6)};
+            lv_obj_add_flag(id(tab5), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_update_layout(id(tabbar));
+            const int32_t bar_w = lv_obj_get_width(id(tabbar));
+            const int32_t tab_y = lv_obj_get_y(id(tab1));
+            const int shown = 5;
+            int k = 0;
+            for (int i = 0; i < 6; i++) {
+              if (i == 4) continue;
+              const int32_t x0 = (int32_t) (k * bar_w / shown);
+              const int32_t x1 = (int32_t) ((k + 1) * bar_w / shown);
+              lv_obj_set_pos(tabs[i], x0, tab_y);
+              lv_obj_set_width(tabs[i], x1 - x0);
+              k++;
+            }
+          }
+
+          // --- propane --------------------------------------------------------
+          if (!panel::slot_used("${propane_inches}"))
+            lv_obj_add_flag(id(tile_propane), LV_OBJ_FLAG_HIDDEN);
 
   # ===========================================================================
   # Tab bar state
@@ -165,7 +243,7 @@ script:
           bool linked = id(g_api_down_since) == 0;
           bool all_reporting = true;
           for (int i = 0; i < 4; i++)
-            if (id(g_door_state)[i] == panel::DOOR_UNKNOWN) all_reporting = false;
+            if (id(g_door_used)[i] && id(g_door_state)[i] == panel::DOOR_UNKNOWN) all_reporting = false;
 
           // The dot is secure only when the panel is healthy AND every sensor
           // has reported inside its window.
@@ -203,6 +281,7 @@ script:
           std::string first_open, first_quiet;
           const char *dn[4] = {"${door1_name}", "${door2_name}", "${door3_name}", "${door4_name}"};
           for (int i = 0; i < 4; i++) {
+            if (!id(g_door_used)[i]) continue;
             const int s = id(g_door_contact)[i] ? panel::DOOR_OPEN : id(g_door_state)[i];
             if (s == panel::DOOR_SECURE) continue;
             not_clear++;
@@ -311,6 +390,7 @@ script:
           // person. Three faces, per design/screens.md.
           int unknown_n = 0, open_n = 0;
           for (int i = 0; i < 4; i++) {
+            if (!id(g_door_used)[i]) continue;
             const int ds = id(g_door_contact)[i] ? panel::DOOR_OPEN : id(g_door_state)[i];
             if (ds == panel::DOOR_UNKNOWN) unknown_n++;
             else if (ds != panel::DOOR_SECURE) open_n++;
@@ -368,6 +448,10 @@ script:
           time_t now = id(ha_time).now().timestamp;
 
           for (int i = 0; i < 4; i++) {
+            // An unused slot is hidden once at boot by layout_slots; it is
+            // neither drawn nor counted.
+            if (!id(g_door_used)[i]) continue;
+
             // A door standing open is open, whatever the deadbolt thinks. The
             // contact outranks the lock here, because that is the fact an
             // alarm panel exists to report.
@@ -483,6 +567,9 @@ script:
           const bool editing = id(g_lights_edit);
           int on_count = 0, kept = 0;
           for (int i = 0; i < 12; i++) {
+            // Unused slots are hidden once at boot by layout_slots, and the
+            // flex grid closes up around them.
+            if (!(id(g_light_used) & (1 << i))) continue;
             const bool on = id(g_light_on)[i];
             const int bri = id(g_light_bri)[i];
             const bool dimmable = i < DIMMABLE;
@@ -651,6 +738,7 @@ script:
           const lv_color_t strong    = lv_color_hex(panel::col(panel::BORDER_STRONG));
 
           for (int i = 0; i < 3; i++) {
+            if (!id(g_climate_used)[i]) continue;
             const std::string mode = modes[i]->has_state() ? modes[i]->state : "";
             const std::string act  = actions[i]->has_state() ? actions[i]->state : "";
 
@@ -769,7 +857,8 @@ script:
           int n = 0;
           const char *dn[4] = {"${door1_name}", "${door2_name}", "${door3_name}", "${door4_name}"};
           for (int i = 0; i < 4; i++)
-            if (id(g_door_state)[i] != panel::DOOR_SECURE || id(g_door_contact)[i]) names[n++] = dn[i];
+            if (id(g_door_used)[i] &&
+                (id(g_door_state)[i] != panel::DOOR_SECURE || id(g_door_contact)[i])) names[n++] = dn[i];
 
           // Away REFUSES rather than bypasses - the opposite of the design
           // package's default, chosen deliberately. Away means nobody is home,

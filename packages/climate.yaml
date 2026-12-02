@@ -25,6 +25,16 @@ globals:
     restore_value: false
     initial_value: "{0, 0, 0}"
 
+  # Which zones this property has. An unused zone (entity none.unused) is
+  # hidden at boot and the remaining cards widen to fill the row; with none at
+  # all, the CLIMATE tab goes too.
+  - id: g_climate_used
+    type: bool[3]
+    restore_value: false
+    initial_value: >-
+      {panel::slot_used("${climate1_entity}"), panel::slot_used("${climate2_entity}"),
+       panel::slot_used("${climate3_entity}")}
+
 text_sensor:
   - platform: homeassistant
     id: climate1_mode

@@ -43,7 +43,7 @@
       - label:
           id: hdr_name
           text: "${property_name}"
-          text_font: f_label_13
+          text_font: f_label
           text_letter_space: 2
           text_color: c_text_secondary
           align: LEFT_MID
@@ -68,19 +68,19 @@
             - label:
                 id: hdr_time
                 text: "--:--"
-                text_font: f_clock_19
+                text_font: f_clock
                 text_color: c_text_primary
             - label:
                 id: hdr_date
                 text: ""
-                text_font: f_body_15
+                text_font: f_body
                 text_color: c_text_muted
 
       # Reflects link state with a disconnected variant rather than vanishing.
       - label:
           id: hdr_wifi
           text: "\U000F05A9"
-          text_font: mdi_20
+          text_font: mdi_row
           text_color: c_text_muted
           align: RIGHT_MID
           x: -76
@@ -111,7 +111,7 @@
             - label:
                 id: hdr_settings_icon
                 text: "\U000F08BB"
-                text_font: mdi_20
+                text_font: mdi_row
                 text_color: c_text_muted
                 align: CENTER
 
@@ -155,8 +155,8 @@
           on_click:
             - script.execute: nav_home
           widgets:
-            - label: { id: tab1_ic, text: "\U000F06A1", text_font: mdi_25, text_color: c_ember, align: TOP_MID, y: 19 }
-            - label: { id: tab1_tx, text: "HOME", text_font: f_label_13, text_letter_space: 1, text_color: c_ember, align: TOP_MID, y: 51 }
+            - label: { id: tab1_ic, text: "\U000F06A1", text_font: mdi_tab, text_color: c_ember, align: TOP_MID, y: 19 }
+            - label: { id: tab1_tx, text: "HOME", text_font: f_label, text_letter_space: 1, text_color: c_ember, align: TOP_MID, y: 51 }
 
       - obj:
           id: tab2
@@ -174,8 +174,8 @@
           on_click:
             - script.execute: begin_arm
           widgets:
-            - label: { id: tab2_ic, text: "\U000F0499", text_font: mdi_25, text_color: c_text_muted, align: TOP_MID, y: 19 }
-            - label: { id: tab2_tx, text: "SECURITY", text_font: f_label_13, text_letter_space: 1, text_color: c_text_muted, align: TOP_MID, y: 51 }
+            - label: { id: tab2_ic, text: "\U000F0499", text_font: mdi_tab, text_color: c_text_muted, align: TOP_MID, y: 19 }
+            - label: { id: tab2_tx, text: "SECURITY", text_font: f_label, text_letter_space: 1, text_color: c_text_muted, align: TOP_MID, y: 51 }
 
       - obj:
           id: tab3
@@ -193,8 +193,8 @@
           on_click:
             - script.execute: nav_doors
           widgets:
-            - label: { id: tab3_ic, text: "\U000F0341", text_font: mdi_25, text_color: c_text_muted, align: TOP_MID, y: 19 }
-            - label: { id: tab3_tx, text: "DOORS", text_font: f_label_13, text_letter_space: 1, text_color: c_text_muted, align: TOP_MID, y: 51 }
+            - label: { id: tab3_ic, text: "\U000F0341", text_font: mdi_tab, text_color: c_text_muted, align: TOP_MID, y: 19 }
+            - label: { id: tab3_tx, text: "DOORS", text_font: f_label, text_letter_space: 1, text_color: c_text_muted, align: TOP_MID, y: 51 }
 
       - obj:
           id: tab4
@@ -212,8 +212,8 @@
           on_click:
             - script.execute: nav_lights
           widgets:
-            - label: { id: tab4_ic, text: "\U000F0336", text_font: mdi_25, text_color: c_text_muted, align: TOP_MID, y: 19 }
-            - label: { id: tab4_tx, text: "LIGHTS", text_font: f_label_13, text_letter_space: 1, text_color: c_text_muted, align: TOP_MID, y: 51 }
+            - label: { id: tab4_ic, text: "\U000F0336", text_font: mdi_tab, text_color: c_text_muted, align: TOP_MID, y: 19 }
+            - label: { id: tab4_tx, text: "LIGHTS", text_font: f_label, text_letter_space: 1, text_color: c_text_muted, align: TOP_MID, y: 51 }
 
       - obj:
           id: tab5
@@ -231,8 +231,8 @@
           on_click:
             - script.execute: nav_climate
           widgets:
-            - label: { id: tab5_ic, text: "\U000F0393", text_font: mdi_25, text_color: c_text_muted, align: TOP_MID, y: 19 }
-            - label: { id: tab5_tx, text: "CLIMATE", text_font: f_label_13, text_letter_space: 1, text_color: c_text_muted, align: TOP_MID, y: 51 }
+            - label: { id: tab5_ic, text: "\U000F0393", text_font: mdi_tab, text_color: c_text_muted, align: TOP_MID, y: 19 }
+            - label: { id: tab5_tx, text: "CLIMATE", text_font: f_label, text_letter_space: 1, text_color: c_text_muted, align: TOP_MID, y: 51 }
 
       - obj:
           id: tab6
@@ -250,6 +250,6 @@
           on_click:
             - script.execute: nav_activity
           widgets:
-            - label: { id: tab6_ic, text: "\U000F0279", text_font: mdi_25, text_color: c_text_muted, align: TOP_MID, y: 19 }
-            - label: { id: tab6_tx, text: "ACTIVITY", text_font: f_label_13, text_letter_space: 1, text_color: c_text_muted, align: TOP_MID, y: 51 }
+            - label: { id: tab6_ic, text: "\U000F0279", text_font: mdi_tab, text_color: c_text_muted, align: TOP_MID, y: 19 }
+            - label: { id: tab6_tx, text: "ACTIVITY", text_font: f_label, text_letter_space: 1, text_color: c_text_muted, align: TOP_MID, y: 51 }
 

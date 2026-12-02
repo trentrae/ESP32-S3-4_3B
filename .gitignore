@@ -20,3 +20,8 @@ __pycache__/
 .idea/
 .DS_Store
 Thumbs.db
+
+# One file per house. A map of a real house's locks and doors does not belong
+# in a public repo; only the template is committed.
+properties/*.yaml
+!properties/_template.yaml

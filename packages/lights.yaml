@@ -3,7 +3,11 @@
 #
 # design/open-questions.md #2 and #3, both answered by the real house:
 #   six dimmable light.* entities  -> card with a brightness track
-#   six on/off  switch.* entities  -> card with a toggle and no track
+#   six on/off entities            -> card with a toggle and no track
+#
+# The on/off slots go through homeassistant.toggle / turn_off, so they take a
+# switch.* or a light.* that you do not need to dim. Any slot can be left
+# empty by pointing it at none.unused.
 #
 # Twelve does not fit the mockups' 3 x 2 grid, so page_lights scrolls - which
 # is what open-questions.md #2 says seven or more needs.
@@ -32,6 +36,25 @@ globals:
     type: uint16_t
     restore_value: true
     initial_value: "0x0FFF"
+
+  # Bit i set = slot i exists at this property. A slot pointed at none.unused
+  # is hidden by layout_slots and left out of every count and of "All off".
+  - id: g_light_used
+    type: uint16_t
+    restore_value: false
+    initial_value: >-
+      (uint16_t) ((panel::slot_used("${light1_entity}") << 0) |
+         (panel::slot_used("${light2_entity}") << 1) |
+         (panel::slot_used("${light3_entity}") << 2) |
+         (panel::slot_used("${light4_entity}") << 3) |
+         (panel::slot_used("${light5_entity}") << 4) |
+         (panel::slot_used("${light6_entity}") << 5) |
+         (panel::slot_used("${light7_entity}") << 6) |
+         (panel::slot_used("${light8_entity}") << 7) |
+         (panel::slot_used("${light9_entity}") << 8) |
+         (panel::slot_used("${light10_entity}") << 9) |
+         (panel::slot_used("${light11_entity}") << 10) |
+         (panel::slot_used("${light12_entity}") << 11))
 
   # While true, tapping a card changes whether "All off" sweeps it instead of
   # toggling the light.
@@ -239,7 +262,7 @@ script:
     then:
       - if:
           condition:
-            lambda: "return (id(g_sweep_mask) & 0x003F) != 0;"
+            lambda: "return (id(g_sweep_mask) & id(g_light_used) & 0x003F) != 0;"
           then:
             - homeassistant.action:
                 action: light.turn_off
@@ -251,17 +274,18 @@ script:
                                            "${light4_entity}", "${light5_entity}", "${light6_entity}"};
                     std::string out;
                     for (int i = 0; i < 6; i++)
-                      if (id(g_sweep_mask) & (1 << i)) {
+                      if (id(g_sweep_mask) & id(g_light_used) & (1 << i)) {
                         if (!out.empty()) out += ",";
                         out += ents[i];
                       }
                     return out;
       - if:
           condition:
-            lambda: "return (id(g_sweep_mask) & 0x0FC0) != 0;"
+            lambda: "return (id(g_sweep_mask) & id(g_light_used) & 0x0FC0) != 0;"
           then:
             - homeassistant.action:
-                action: switch.turn_off
+                # Not switch.turn_off: an on/off slot may hold a light.* too.
+                action: homeassistant.turn_off
                 data_template:
                   entity_id: "{{ e }}"
                 variables:
@@ -270,7 +294,7 @@ script:
                                            "${light10_entity}", "${light11_entity}", "${light12_entity}"};
                     std::string out;
                     for (int i = 0; i < 6; i++)
-                      if (id(g_sweep_mask) & (1 << (i + 6))) {
+                      if (id(g_sweep_mask) & id(g_light_used) & (1 << (i + 6))) {
                         if (!out.empty()) out += ",";
                         out += ents[i];
                       }
@@ -279,7 +303,8 @@ script:
           id: log_event
           text: !lambda |-
             int n = 0;
-            for (int i = 0; i < 12; i++) if (!(id(g_sweep_mask) & (1 << i))) n++;
+            for (int i = 0; i < 12; i++)
+              if ((id(g_light_used) & (1 << i)) && !(id(g_sweep_mask) & (1 << i))) n++;
             return n == 0 ? std::string("All lights off")
                           : "Lights off, " + std::to_string(n) + " kept on";
           src: "Panel"

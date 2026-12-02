@@ -86,38 +86,8 @@ script:
           then:
             - script.execute: go_to_sleep
 
-  # ---------------------------------------------------------------------------
-  # Backlight
-  #
-  # The 4.3B's panel-enable line hangs off the CH422G expander, and the display
-  # driver raises it once at setup and never touches it again - there is no
-  # runtime brightness API. Driving the same expander pin from here is what
-  # gives us a real dark screen rather than a black page that still glows.
-  #
-  # If your board blanks oddly or will not come back, set sleep_backlight to
-  # "false" in substitutions.yaml: the sleep page alone still works, it is just
-  # a lit black screen instead of a dark one.
-  # ---------------------------------------------------------------------------
-  - id: backlight_off
-    then:
-      - if:
-          condition:
-            lambda: "return ${sleep_backlight};"
-          then:
-            - switch.turn_off: panel_backlight
-
-  - id: backlight_on
-    then:
-      - switch.turn_on: panel_backlight
-
-switch:
-  - platform: gpio
-    id: panel_backlight
-    pin:
-      ch422g: io_expander
-      number: 2
-    restore_mode: ALWAYS_ON
-    internal: true
+  # backlight_on / backlight_off come from the board file - the 4.3B switches
+  # its panel-enable line, the 7B dims a PWM channel. See boards/.
 
 interval:
   - interval: 1s

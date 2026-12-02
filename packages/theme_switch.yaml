@@ -1,0 +1,248 @@
+# =============================================================================
+# theme_switch.yaml - day / night
+#
+# design/tokens.json -> theme_switching
+#
+# Everything is shared between the themes except the colour roles: same
+# geometry, same fonts, same icons, same copy. Nothing is laid out twice.
+#
+# Two thresholds with a gap between them plus a delay. A single threshold would
+# flip the panel every time a car's headlights sweep a window.
+# =============================================================================
+
+globals:
+  - id: g_theme_pending
+    type: bool
+    restore_value: false
+    initial_value: "false"
+
+script:
+  # ---------------------------------------------------------------------------
+  # Decide. Driven by the ambient light sensor, not the clock.
+  #
+  # mode: restart means a fresh reading restarts the debounce, which is what
+  # makes the delay do its job.
+  # ---------------------------------------------------------------------------
+  - id: evaluate_theme
+    mode: restart
+    then:
+      - if:
+          condition:
+            # Hold the theme through the arming pages and any countdown.
+            # Repainting a running countdown reads as a fault.
+            lambda: "return id(g_in_task);"
+          then:
+            - logger.log: "theme change held: user is inside a task"
+          else:
+            - lambda: |-
+                bool want = id(g_theme_day);
+                if (id(g_theme_override) == 1) {
+                  want = true;
+                } else if (id(g_theme_override) == 2) {
+                  want = false;
+                } else if (id(ambient_light).has_state()) {
+                  float lx = id(ambient_light).state;
+                  if (lx >= ${theme_day_above_lx}) want = true;
+                  else if (lx <= ${theme_night_below_lx}) want = false;
+                }
+                id(g_theme_pending) = want;
+            - if:
+                condition:
+                  lambda: "return id(g_theme_pending) != id(g_theme_day);"
+                then:
+                  - delay: ${theme_debounce}
+                  - script.execute: apply_theme
+
+  # A manual pick persists until it is changed back - never until the next
+  # sunrise. Auto -> Always day -> Always night -> Auto.
+  - id: cycle_theme_override
+    then:
+      - lambda: "id(g_theme_override) = (id(g_theme_override) + 1) % 3;"
+      - lambda: |-
+          const char *n[3] = {"auto", "always day", "always night"};
+          ESP_LOGI("theme", "override now %s", n[id(g_theme_override)]);
+      - lambda: |-
+          if (id(g_theme_override) == 1) id(g_theme_pending) = true;
+          else if (id(g_theme_override) == 2) id(g_theme_pending) = false;
+      - script.execute: apply_theme
+
+  # ---------------------------------------------------------------------------
+  # Paint.
+  #
+  # Widgets whose colour never changes with state are repainted here. Widgets
+  # whose colour depends on state are repainted by their own refresh script,
+  # which already reads panel::col() and so picks up the new palette for free -
+  # which is why this script ends by calling all of them.
+  # ---------------------------------------------------------------------------
+  - id: apply_theme
+    then:
+      - lambda: |-
+          id(g_theme_day) = id(g_theme_pending);
+          panel::day_mode() = id(g_theme_day);
+
+          const lv_color_t ground   = lv_color_hex(panel::col(panel::GROUND));
+          const lv_color_t card     = lv_color_hex(panel::col(panel::CARD));
+          const lv_color_t hair     = lv_color_hex(panel::col(panel::HAIRLINE));
+          const lv_color_t strong   = lv_color_hex(panel::col(panel::BORDER_STRONG));
+          const lv_color_t track    = lv_color_hex(panel::col(panel::TRACK));
+          const lv_color_t primary  = lv_color_hex(panel::col(panel::TEXT_PRIMARY));
+          const lv_color_t secondary= lv_color_hex(panel::col(panel::TEXT_SECONDARY));
+          const lv_color_t muted    = lv_color_hex(panel::col(panel::TEXT_MUTED));
+          const lv_color_t ember    = lv_color_hex(panel::col(panel::EMBER));
+          const lv_color_t ember_on = lv_color_hex(panel::col(panel::EMBER_ON));
+          const lv_color_t btn      = lv_color_hex(panel::col(panel::BTN_BG));
+
+          // --- ground planes, one per page ---------------------------------
+          lv_obj_t *grounds[7] = {id(bg_home), id(bg_doors), id(bg_lights), id(bg_climate),
+                                  id(bg_activity), id(bg_arm_mode), id(bg_arm_code)};
+          for (int i = 0; i < 6; i++)
+            lv_obj_set_style_bg_color(grounds[i], ground, LV_PART_MAIN);
+
+          // --- header --------------------------------------------------------
+          lv_obj_set_style_bg_color(id(hdr), lv_color_hex(panel::col(panel::HEADER_BG)), LV_PART_MAIN);
+          lv_obj_set_style_border_color(id(hdr), lv_color_hex(panel::col(panel::HEADER_HAIRLINE)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(hdr_name), secondary, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(hdr_time), primary, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(hdr_date), muted, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(hdr_settings_icon), muted, LV_PART_MAIN);
+
+          // --- hero ----------------------------------------------------------
+          lv_obj_set_style_bg_color(id(hero), card, LV_PART_MAIN);
+          lv_obj_set_style_border_color(id(hero), hair, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(hero_kicker), muted, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(hero_sub), secondary, LV_PART_MAIN);
+          lv_obj_set_style_border_color(id(hero_event_row), hair, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(hero_event_icon), muted, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(hero_event_text), muted, LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(hero_action), ember, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(hero_action_text), ember_on, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(hero_action_icon), ember_on, LV_PART_MAIN);
+
+          // --- rail tiles ----------------------------------------------------
+          lv_obj_t *tiles[2] = {id(tile_temp), id(tile_propane)};
+          for (int i = 0; i < 2; i++) {
+            lv_obj_set_style_bg_color(tiles[i], card, LV_PART_MAIN);
+            lv_obj_set_style_border_color(tiles[i], hair, LV_PART_MAIN);
+          }
+          lv_obj_t *tile_muted[6] = {id(temp_icon), id(temp_label), id(temp_feels),
+                                     id(prop_icon), id(prop_label), id(prop_meta)};
+          for (int i = 0; i < 6; i++)
+            lv_obj_set_style_text_color(tile_muted[i], muted, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(temp_value), primary, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(temp_unit), secondary, LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(prop_bar), track, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(doors_label), muted, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(doors_chevron), muted, LV_PART_MAIN);
+
+          // --- page headers and their secondary buttons ----------------------
+          lv_obj_t *titles[4] = {id(doors_title), id(lights_title), id(activity_title), id(arm_title)};
+          for (int i = 0; i < 4; i++)
+            lv_obj_set_style_text_color(titles[i], primary, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(doors_summary), muted, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(lights_summary), muted, LV_PART_MAIN);
+
+          lv_obj_t *sec_btn[3] = {id(doors_lock_all), id(lights_all_off), id(arm_cancel)};
+          for (int i = 0; i < 3; i++) {
+            lv_obj_set_style_bg_color(sec_btn[i], btn, LV_PART_MAIN);
+            lv_obj_set_style_border_color(sec_btn[i], strong, LV_PART_MAIN);
+          }
+          lv_obj_set_style_text_color(id(doors_lock_all), primary, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(lights_all_off), primary, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(arm_cancel), secondary, LV_PART_MAIN);
+
+          // --- arming mode cards ---------------------------------------------
+          lv_obj_set_style_bg_color(id(mode1_card), card, LV_PART_MAIN);
+          lv_obj_set_style_border_color(id(mode1_card), hair, LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(mode3_card), card, LV_PART_MAIN);
+          lv_obj_set_style_border_color(id(mode3_card), hair, LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(mode2_card), lv_color_hex(panel::col(panel::EMBER_TINT_BG)), LV_PART_MAIN);
+          lv_obj_set_style_border_color(id(mode2_card), ember, LV_PART_MAIN);
+
+          lv_obj_set_style_bg_color(id(mode1_badge), lv_color_hex(panel::col(panel::GREEN)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(mode1_icon), lv_color_hex(panel::col(panel::GREEN)), LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(mode2_badge), ember, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(mode2_icon), ember, LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(mode3_badge), lv_color_hex(panel::col(panel::BLUE)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(mode3_icon), lv_color_hex(panel::col(panel::BLUE_ICON)), LV_PART_MAIN);
+
+          lv_obj_t *mode_names[3] = {id(mode1_name), id(mode2_name), id(mode3_name)};
+          for (int i = 0; i < 3; i++)
+            lv_obj_set_style_text_color(mode_names[i], primary, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(mode1_desc), secondary, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(mode3_desc), secondary, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(mode2_desc), lv_color_hex(panel::col(panel::AWAY_DESC)), LV_PART_MAIN);
+
+          lv_obj_set_style_bg_color(id(mode1_pill), btn, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(mode1_pill), secondary, LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(mode3_pill), btn, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(mode3_pill), secondary, LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(mode2_pill), lv_color_hex(panel::col(panel::EMBER_TINT_BG)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(mode2_pill), lv_color_hex(panel::col(panel::AWAY_PILL_TEXT)), LV_PART_MAIN);
+
+          lv_obj_set_style_bg_color(id(arm_bypass_dot), lv_color_hex(panel::col(panel::AMBER)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(arm_bypass_text), lv_color_hex(panel::col(panel::AMBER_MUTED)), LV_PART_MAIN);
+
+          // --- keypad screen --------------------------------------------------
+          lv_obj_set_style_text_color(id(code_kicker), muted, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(code_mode), ember, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(code_hint), secondary, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(code_attempts_icon), muted, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(code_attempts), muted, LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(code_cancel), btn, LV_PART_MAIN);
+          lv_obj_set_style_border_color(id(code_cancel), strong, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(code_cancel_tx), lv_color_hex(panel::col(panel::BTN_TEXT)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(key_clear_tx), muted, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(key_back_tx), muted, LV_PART_MAIN);
+          lv_obj_t *digit_keys[10] = {id(key0), id(key1), id(key2), id(key3), id(key4),
+                                      id(key5), id(key6), id(key7), id(key8), id(key9)};
+          for (int i = 0; i < 10; i++)
+            lv_obj_set_style_bg_color(digit_keys[i], card, LV_PART_MAIN);
+
+          // --- countdown buttons ---------------------------------------------
+          lv_obj_set_style_bg_color(id(cd_cancel), lv_color_hex(panel::col(panel::EXIT_BTN_BG)), LV_PART_MAIN);
+          lv_obj_set_style_border_color(id(cd_cancel), lv_color_hex(panel::col(panel::EXIT_BTN_BORDER)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(cd_cancel_tx), lv_color_hex(panel::col(panel::EXIT_BTN_TEXT)), LV_PART_MAIN);
+
+      # Everything state-dependent repaints itself through the same palette.
+      - script.execute: apply_tabs
+      - script.execute: refresh_header
+      - script.execute: refresh_home
+      - script.execute: refresh_doors
+      - script.execute: refresh_lights
+      - script.execute: refresh_activity
+      - script.execute: refresh_climate
+      - script.execute: refresh_arm_mode
+      - script.execute: refresh_code
+      - script.execute: refresh_countdown
+      - script.execute: { id: set_filter, f: !lambda "return id(g_filter);" }
+      - script.execute: backlight_follow
+
+  # ---------------------------------------------------------------------------
+  # Backlight
+  #
+  # The stock 4.3B backlight is on/off through the CH422G, so the day and night
+  # backlight levels from tokens.json cannot be applied - the themes differ by
+  # palette alone. Uncomment the PWM blocks in packages/hardware.yaml and the
+  # bodies here to get the real behaviour. See docs/DIVERGENCES.md.
+  # ---------------------------------------------------------------------------
+  - id: backlight_follow
+    then:
+      - logger.log:
+          format: "theme now %s"
+          args: ['id(g_theme_day) ? "day" : "night"']
+      # - light.turn_on:
+      #     id: backlight
+      #     brightness: !lambda "return id(g_theme_day) ? 1.0 : 0.35;"
+
+  # design/flows.md: "Alarm pre-empts everything ... and wakes the backlight to
+  # full regardless of theme." A panel asleep through its own alarm would be
+  # the single worst failure this thing could have.
+  - id: backlight_full
+    then:
+      - lambda: "id(g_asleep) = false; id(g_idle_secs) = 0;"
+      - script.execute: backlight_on
+      # With a PWM backlight fitted this is also where it goes to 100%,
+      # overriding the night level.
+      # - light.turn_on:
+      #     id: backlight
+      #     brightness: 100%

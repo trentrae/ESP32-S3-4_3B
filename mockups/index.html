@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elk Ridge panel — mockup contact sheet</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;600;700&amp;display=swap">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px;
+    background: #EFECE5;
+    color: #1A1815;
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  }
+  h1 { margin: 0 0 6px; font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
+  .sub { margin: 0 0 36px; font-size: 15px; color: #5E5A53; max-width: 62ch; line-height: 1.5; }
+  h2 {
+    margin: 40px 0 16px;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: #6F6A61;
+    padding-bottom: 10px; border-bottom: 1px solid #DCD7CE;
+  }
+  .grid { display: flex; flex-wrap: wrap; gap: 24px; }
+  figure { margin: 0; display: flex; flex-direction: column; gap: 9px; }
+  .shot {
+    width: 400px; height: 240px;
+    border: 1px solid #C0B9AC; border-radius: 8px; overflow: hidden;
+    background: #fff; position: relative;
+  }
+  .shot.wide { width: 420px; height: 160px; }
+  .shot iframe {
+    width: 800px; height: 480px; border: 0;
+    transform: scale(0.5); transform-origin: 0 0;
+  }
+  .shot.wide iframe { width: 1680px; height: 640px; transform: scale(0.25); }
+  figcaption { display: flex; align-items: baseline; gap: 10px; }
+  figcaption a { font-size: 15px; font-weight: 600; color: #C2571F; text-decoration: none; }
+  figcaption a:hover { text-decoration: underline; }
+  figcaption span { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #6F6A61; }
+</style>
+</head>
+<body>
+
+<h1>Elk Ridge panel — mockup contact sheet</h1>
+<p class="sub">Sixteen screens at 800 &times; 480, shown at half scale. Click a name to open one full size. These are the layout reference; <code>design/tokens.json</code> carries the numbers.</p>
+
+<h2>NIGHT THEME — TAB SCREENS</h2>
+<div class="grid">
+  <figure><div class="shot"><iframe src="night/home.html" title="Home, night"></iframe></div><figcaption><a href="night/home.html">Home</a><span>page_home</span></figcaption></figure>
+  <figure><div class="shot"><iframe src="night/doors.html" title="Doors, night"></iframe></div><figcaption><a href="night/doors.html">Doors</a><span>page_doors</span></figcaption></figure>
+  <figure><div class="shot"><iframe src="night/lights.html" title="Lights, night"></iframe></div><figcaption><a href="night/lights.html">Lights</a><span>page_lights</span></figcaption></figure>
+  <figure><div class="shot"><iframe src="night/activity.html" title="Activity, night"></iframe></div><figcaption><a href="night/activity.html">Activity</a><span>page_activity</span></figcaption></figure>
+</div>
+
+<h2>NIGHT THEME — ARMING FLOW</h2>
+<div class="grid">
+  <figure><div class="shot"><iframe src="night/arm-mode.html" title="Arm mode, night"></iframe></div><figcaption><a href="night/arm-mode.html">Arm &mdash; mode</a><span>page_arm_mode</span></figcaption></figure>
+  <figure><div class="shot"><iframe src="night/arm-code.html" title="Arm code, night"></iframe></div><figcaption><a href="night/arm-code.html">Arm &mdash; code</a><span>page_arm_code</span></figcaption></figure>
+  <figure><div class="shot"><iframe src="night/arm-exit.html" title="Exit delay, night"></iframe></div><figcaption><a href="night/arm-exit.html">Arm &mdash; exit delay</a><span>page_exit_delay</span></figcaption></figure>
+</div>
+
+<h2>NIGHT THEME — TOKENS</h2>
+<div class="grid">
+  <figure><div class="shot wide"><iframe src="night/tokens.html" title="Night tokens"></iframe></div><figcaption><a href="night/tokens.html">Night tokens &amp; states</a><span>reference only</span></figcaption></figure>
+</div>
+
+<h2>DAY THEME — TAB SCREENS</h2>
+<div class="grid">
+  <figure><div class="shot"><iframe src="day/home.html" title="Home, day"></iframe></div><figcaption><a href="day/home.html">Home</a><span>page_home</span></figcaption></figure>
+  <figure><div class="shot"><iframe src="day/doors.html" title="Doors, day"></iframe></div><figcaption><a href="day/doors.html">Doors</a><span>page_doors</span></figcaption></figure>
+  <figure><div class="shot"><iframe src="day/lights.html" title="Lights, day"></iframe></div><figcaption><a href="day/lights.html">Lights</a><span>page_lights</span></figcaption></figure>
+  <figure><div class="shot"><iframe src="day/activity.html" title="Activity, day"></iframe></div><figcaption><a href="day/activity.html">Activity</a><span>page_activity</span></figcaption></figure>
+</div>
+
+<h2>DAY THEME — ARMING FLOW</h2>
+<div class="grid">
+  <figure><div class="shot"><iframe src="day/arm-mode.html" title="Arm mode, day"></iframe></div><figcaption><a href="day/arm-mode.html">Arm &mdash; mode</a><span>page_arm_mode</span></figcaption></figure>
+  <figure><div class="shot"><iframe src="day/arm-code.html" title="Arm code, day"></iframe></div><figcaption><a href="day/arm-code.html">Arm &mdash; code</a><span>page_arm_code</span></figcaption></figure>
+  <figure><div class="shot"><iframe src="day/arm-exit.html" title="Exit delay, day"></iframe></div><figcaption><a href="day/arm-exit.html">Arm &mdash; exit delay</a><span>page_exit_delay</span></figcaption></figure>
+</div>
+
+<h2>DAY THEME — TOKENS</h2>
+<div class="grid">
+  <figure><div class="shot wide"><iframe src="day/tokens.html" title="Day tokens"></iframe></div><figcaption><a href="day/tokens.html">Day tokens &amp; switching</a><span>reference only</span></figcaption></figure>
+</div>
+
+</body>
+</html>

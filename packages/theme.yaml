@@ -1,0 +1,244 @@
+# =============================================================================
+# theme.yaml - colours, fonts and reusable styles
+#
+# Source of truth: design/tokens.json
+#
+# RULE: never write a hex value into a widget. Every colour goes through one of
+# the named ids below. That is the only thing that makes the day theme a swap
+# of ~50 values instead of a second UI.
+#
+# ESPHome `color:` ids are compile-time constants, so only the NIGHT palette
+# lives here - it is what every widget is BUILT with. The runtime half (both
+# palettes, indexed by role) lives in include/panel.h as panel::col(), which is
+# what every colour decision after boot goes through. Keep the two in step.
+# =============================================================================
+
+color:
+  # --- surfaces -------------------------------------------------------------
+  - { id: c_ground,             hex: "101114" }
+  - { id: c_chrome,             hex: "15171B" }   # tab bar
+  - { id: c_header_bg,          hex: "131519" }   # header sits a shade under the tab bar
+  - { id: c_header_hairline,    hex: "23262C" }
+  - { id: c_card,               hex: "1A1C21" }
+  - { id: c_card_pressed,       hex: "24272E" }
+  - { id: c_hairline,           hex: "262A31" }
+  - { id: c_border_strong,      hex: "383D46" }
+  - { id: c_track,              hex: "2C3037" }
+  - { id: c_exit_ground,        hex: "17120D" }   # full-screen countdown pages
+
+  # --- text -----------------------------------------------------------------
+  - { id: c_text_primary,       hex: "F4F2EE" }
+  - { id: c_text_secondary,     hex: "A8AEB8" }
+  - { id: c_text_muted,         hex: "8A919C" }
+  - { id: c_text_disabled,      hex: "6F7681" }
+
+  # --- ember: actions, armed state, active tab ------------------------------
+  - { id: c_ember,              hex: "E0783C" }
+  - { id: c_ember_on,           hex: "1B1208" }   # text/knobs on top of an ember fill
+  - { id: c_ember_tint_bg,      hex: "1E1B17" }
+  - { id: c_ember_tint_border,  hex: "4A3A24" }
+  - { id: c_ember_tab_bg,       hex: "1C1F24" }
+
+  # --- green: secure, disarmed ----------------------------------------------
+  - { id: c_green,              hex: "4FB783" }
+  - { id: c_green_tint_bg,      hex: "12241C" }
+
+  # --- amber: unknown, stale, threshold crossed -----------------------------
+  - { id: c_amber,              hex: "E3A63E" }
+  - { id: c_amber_text,         hex: "E3A63E" }   # day needs a darker text value
+  - { id: c_amber_tint_bg,      hex: "1E1B17" }
+  - { id: c_amber_tint_border,  hex: "4A3A24" }
+  - { id: c_amber_muted,        hex: "A08355" }   # secondary text on an amber tint
+
+  # --- red: open while armed, jammed, alarm ---------------------------------
+  - { id: c_red,                hex: "E86B5D" }
+  - { id: c_red_on,             hex: "200D0A" }
+  - { id: c_red_tint_bg,        hex: "201617" }
+  - { id: c_red_tint_border,    hex: "56302C" }
+  - { id: c_red_muted,          hex: "9AA0AA" }   # secondary text on a red tint
+
+  # --- blue: automation events only -----------------------------------------
+  - { id: c_blue,               hex: "5E9AD6" }
+  - { id: c_blue_icon,          hex: "6FA8DF" }   # Night mode badge glyph
+
+  # --- controls -------------------------------------------------------------
+  - { id: c_neutral_dot,        hex: "565D68" }
+  - { id: c_btn_bg,             hex: "21242A" }   # secondary button on the ground
+  - { id: c_btn_on_card_bg,     hex: "21242A" }   # secondary button on a card
+  - { id: c_btn_text,           hex: "C3C9D2" }
+  - { id: c_knob_off,           hex: "656C77" }
+  - { id: c_dot_ring,           hex: "3A3F49" }   # empty code dot
+  - { id: c_key_border,         hex: "2B2F36" }
+  - { id: c_key_pressed_border, hex: "3F444D" }
+  - { id: c_retry_border,       hex: "5A4527" }   # amber outlined Retry button
+
+  # --- lights page ----------------------------------------------------------
+  - { id: c_light_on_bg,        hex: "221E18" }
+  - { id: c_light_on_border,    hex: "423628" }
+  - { id: c_light_accent,       hex: "E0A05C" }   # bulb glyph + brightness fill
+  - { id: c_light_track_on,     hex: "33291D" }
+  - { id: c_light_off_name,     hex: "9AA0AA" }
+
+  # --- arm / countdown pages ------------------------------------------------
+  - { id: c_away_desc,          hex: "C6BBAE" }
+  - { id: c_away_pill_text,     hex: "E9A375" }
+  - { id: c_exit_btn_bg,        hex: "221A13" }
+  - { id: c_exit_btn_border,    hex: "4A3A2A" }
+  - { id: c_exit_btn_text,      hex: "D8CCBF" }
+  - { id: c_exit_sub_text,      hex: "C0B3A5" }
+  - { id: c_row_border,         hex: "1A1C21" }   # night: invisible (same as card)
+
+# =============================================================================
+# Fonts - design/tokens.json -> type.roles
+#
+# IBM Plex Sans / IBM Plex Mono, both OFL 1.1, fetched from Google Fonts by
+# ESPHome and cached. Glyph sets are narrowed where a face renders only a
+# handful of characters - the 50px and 66px faces would otherwise dominate the
+# flash budget on their own.
+# =============================================================================
+
+font:
+  # --- sans -----------------------------------------------------------------
+
+  # The security state word on Home. Uppercase only:
+  # DISARMED / ARMED AWAY / ARMED STAY / ARMED NIGHT / ARMING / ALARM
+  - file: { type: gfonts, family: "IBM Plex Sans", weight: 600 }
+    id: f_display_50
+    size: 50
+    bpp: 4
+    glyphs: "ADEGHILMNRSTWY "
+
+  # Arming mode names, "Leave now", the mode name on the code screen.
+  - file: { type: gfonts, family: "IBM Plex Sans", weight: 700 }
+    id: f_headline_25
+    size: 25
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+
+  # Screen titles and primary action labels.
+  - file: { type: gfonts, family: "IBM Plex Sans", weight: 600 }
+    id: f_title_21
+    size: 21
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+
+  # List rows, card names, tile headline values.
+  - file: { type: gfonts, family: "IBM Plex Sans", weight: 600 }
+    id: f_row_17
+    size: 17
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+
+  # Descriptions, log entries, secondary button labels.
+  - file: { type: gfonts, family: "IBM Plex Sans", weight: 400 }
+    id: f_body_15
+    size: 15
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+
+  # Tab labels, state chips, small-caps section labels, filter chips.
+  # Tracking is applied per widget with text_letter_spacing, not baked in.
+  - file: { type: gfonts, family: "IBM Plex Sans", weight: 600 }
+    id: f_label_13
+    size: 13
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+
+  # --- mono -----------------------------------------------------------------
+
+  # Exit / entry delay countdown. Digits only.
+  - file: { type: gfonts, family: "IBM Plex Mono", weight: 500 }
+    id: f_value_66
+    size: 66
+    bpp: 4
+    glyphs: "0123456789-"
+
+  # Tile values - temperature, propane percentage.
+  - file: { type: gfonts, family: "IBM Plex Mono", weight: 500 }
+    id: f_value_34
+    size: 34
+    bpp: 4
+    glyphs: "0123456789.%- Of"
+
+  # Keypad digits, light brightness percentages.
+  - file: { type: gfonts, family: "IBM Plex Mono", weight: 500 }
+    id: f_value_26
+    size: 26
+    bpp: 4
+    glyphs: "0123456789%- Onf"
+
+  # Timestamps, inline numerics, tile sub-readings.
+  - file: { type: gfonts, family: "IBM Plex Mono", weight: 400 }
+    id: f_meta_13
+    size: 13
+    bpp: 4
+    glyphsets: [GF_Latin_Core]
+
+  # ELEVENTH FONT OBJECT - a deliberate deviation from the ten-object rule.
+  # tokens.json snaps the 19px header clock to the `meta` role (mono 13), which
+  # would render the time SMALLER than the date beside it and invert the
+  # hierarchy screens.md asks for. 15 glyphs of flash buys the mockup back.
+  # See docs/DIVERGENCES.md.
+  - file: { type: gfonts, family: "IBM Plex Mono", weight: 500 }
+    id: f_clock_19
+    size: 19
+    bpp: 4
+    glyphs: "0123456789:APM -"
+
+  # --- icons ----------------------------------------------------------------
+  # design/components.md asks for a 24x24 stroke set, round caps and joins.
+  # Material Design Icons' outline variants are the nearest thing that is
+  # already a font, so each glyph takes its widget's colour like currentColor.
+  # Four sizes, matching the four the design uses: 15 inline, 20 rows, 25 tabs,
+  # 27 badges and primary actions.
+
+  - file: &mdi
+      type: web
+      url: "https://github.com/Templarian/MaterialDesign-Webfont/raw/master/fonts/materialdesignicons-webfont.ttf"
+    id: mdi_15
+    size: 15
+    bpp: 4
+    # thermometer, propane-tank-outline, clock-outline, lock-outline
+    glyphs: ["\U000F050F", "\U000F1358", "\U000F0150", "\U000F0341"]
+
+  - file: *mdi
+    id: mdi_20
+    size: 20
+    bpp: 4
+    # wifi, wifi-off, cog-outline, alert-outline, chevron-right,
+    # lock-outline, lock-open-variant-outline, door-closed, door-open,
+    # door-sliding, garage-variant, garage-open-variant,
+    # lightbulb-outline, lightbulb-on-outline,
+    # power, fire, snowflake, autorenew   (thermostat modes),
+    # light-recessed, ceiling-fan-light, chandelier, desk-lamp,
+    # coach-lamp-variant, fireplace       (per-light icons),
+    # minus, plus                         (setpoint - the zone card draws
+    #                                      these at 20, not 27),
+    # pin, checkbox-marked-outline, checkbox-blank-outline
+    #                                     (which lights "All off" skips)
+    glyphs: ["\U000F05A9", "\U000F05AA", "\U000F08BB", "\U000F002A", "\U000F0142",
+             "\U000F0341", "\U000F0FC7", "\U000F081B", "\U000F081C", "\U000F181E",
+             "\U000F12D3", "\U000F12D4", "\U000F0336", "\U000F06E9",
+             "\U000F0425", "\U000F0238", "\U000F0717", "\U000F006A",
+             "\U000F179B", "\U000F1798", "\U000F1793", "\U000F095F",
+             "\U000F1A37", "\U000F0E2E", "\U000F0374", "\U000F0415",
+             "\U000F0403", "\U000F0135", "\U000F0131"]
+
+  - file: *mdi
+    id: mdi_25
+    size: 25
+    bpp: 4
+    # home-outline, shield-outline, lock-outline, lightbulb-outline,
+    # format-list-bulleted, thermostat
+    glyphs: ["\U000F06A1", "\U000F0499", "\U000F0341", "\U000F0336", "\U000F0279",
+             "\U000F0393"]
+
+  - file: *mdi
+    id: mdi_27
+    size: 27
+    bpp: 4
+    # shield-check-outline, shield-home-outline, shield-lock-outline,
+    # weather-night, backspace-outline, exit-run, alert-outline,
+    # minus, plus   (setpoint)
+    glyphs: ["\U000F0CC8", "\U000F0CCB", "\U000F0CCC", "\U000F0594", "\U000F0B5C",
+             "\U000F0A48", "\U000F002A", "\U000F0374", "\U000F0415"]

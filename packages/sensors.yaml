@@ -1,0 +1,394 @@
+# =============================================================================
+# sensors.yaml - everything the UI reads from
+#
+# The four doors and six lights are read through text_sensors on the raw Home
+# Assistant state rather than per-kind binary_sensors, so a lock, a cover and a
+# contact all arrive in the same shape and one lambda maps them to a card.
+#
+# Door state encoding (globals g_door_state):
+#   0 secure    locked / closed
+#   1 open      unlocked / open
+#   2 unknown   unavailable, never reported, or the API has been down too long
+#   3 jammed    lock motor stalled
+#
+# "Unknown" is a first-class state here, not a fallback. design/flows.md treats
+# a stale sensor as faulted when arming, which is the whole reason it exists.
+# =============================================================================
+
+time:
+  - platform: homeassistant
+    id: ha_time
+    on_time_sync:
+      - script.execute: refresh_header
+
+globals:
+  # --- doors ----------------------------------------------------------------
+  - id: g_door_state
+    type: int[4]
+    restore_value: false
+    initial_value: "{2, 2, 2, 2}"        # everything starts unknown, not "closed"
+  - id: g_door_seen
+    type: uint32_t[4]                    # millis() of the last valid report
+    restore_value: false
+    initial_value: "{0, 0, 0, 0}"
+  - id: g_door_changed
+    type: time_t[4]                      # wall clock of the last state change
+    restore_value: false
+    initial_value: "{0, 0, 0, 0}"
+  - id: g_door_battery
+    type: int[4]
+    restore_value: false
+    initial_value: "{-1, -1, -1, -1}"
+
+  # Is the door physically OPEN, as distinct from unlocked.
+  #
+  # A deadbolt and a door are not the same fact. lock.entry_door knows whether
+  # it is thrown; it has no idea whether the door is standing open. An alarm
+  # cares about the second one - a locked door that has been forced open must
+  # trigger, and a door opened from the inside without touching the deadbolt
+  # produces no lock event at all. That is exactly how an Away test can end
+  # with nothing happening.
+  - id: g_door_contact
+    type: bool[4]
+    restore_value: false
+    initial_value: "{false, false, false, false}"
+
+  # --- activity log (page_activity shows the newest five) -------------------
+  - id: g_log_time
+    type: std::vector<std::string>
+    restore_value: false
+  - id: g_log_text
+    type: std::vector<std::string>
+    restore_value: false
+  - id: g_log_src
+    type: std::vector<std::string>
+    restore_value: false
+  - id: g_log_cat
+    type: std::vector<int>               # see LOG_CAT_* in include/panel.h
+    restore_value: false
+
+  # --- link health ----------------------------------------------------------
+  - id: g_api_down_since
+    type: uint32_t
+    restore_value: false
+    initial_value: "0"
+
+# =============================================================================
+# Scripts
+# =============================================================================
+
+script:
+  # Prepend an event to the activity log, keeping the newest five.
+  - id: log_event
+    parameters:
+      text: string
+      src: string
+      cat: int
+    then:
+      - lambda: |-
+          id(g_log_time).insert(id(g_log_time).begin(), panel::clock_now(id(ha_time).now()));
+          id(g_log_text).insert(id(g_log_text).begin(), text);
+          id(g_log_src).insert(id(g_log_src).begin(), src);
+          id(g_log_cat).insert(id(g_log_cat).begin(), cat);
+          while (id(g_log_time).size() > 5) {
+            id(g_log_time).pop_back();
+            id(g_log_text).pop_back();
+            id(g_log_src).pop_back();
+            id(g_log_cat).pop_back();
+          }
+      - script.execute: refresh_activity
+
+  # A sensor past its window is UNKNOWN, and design/flows.md treats an unknown
+  # sensor as faulted when arming. That is the whole reason the state exists
+  # rather than defaulting to "closed".
+  #
+  # Home Assistant only pushes on change, so "no message for N minutes" cannot
+  # tell a quiet door from a dead one. What it can tell is that the link is
+  # down: past a door's window with no API, nothing about that door is known
+  # any more, whatever it last said.
+  - id: recompute_stale
+    then:
+      - lambda: |-
+          if (id(g_api_down_since) == 0)
+            return;
+          const uint32_t down = millis() - id(g_api_down_since);
+          const uint32_t win[4] = {${door1_stale_after}, ${door2_stale_after},
+                                   ${door3_stale_after}, ${door4_stale_after}};
+          for (int i = 0; i < 4; i++) {
+            if (down > win[i] * 1000u && id(g_door_state)[i] != panel::DOOR_UNKNOWN) {
+              id(g_door_state)[i] = panel::DOOR_UNKNOWN;
+              id(g_door_changed)[i] = id(ha_time).now().timestamp;
+            }
+          }
+
+  # A contact changed.
+  #
+  # This used to start the entry delay. It no longer does anything to the alarm
+  # state: the same Konnected zone is wired into Alarmo, which runs the timers
+  # and the siren. A second entry delay on this device would race Alarmo's and
+  # the two would disagree about when to trigger.
+  #
+  # What it still does is tell the truth on screen - the card, the Home tile
+  # and the activity log - and that part matters whether or not the panel is
+  # the one deciding.
+  - id: contact_changed
+    parameters:
+      idx: int
+    then:
+      - script.execute: refresh_doors
+      - script.execute: refresh_home
+      - script.execute:
+          id: log_event
+          text: !lambda |-
+            const char *dn[4] = {"${door1_name}", "${door2_name}", "${door3_name}", "${door4_name}"};
+            return std::string(dn[idx]) + (id(g_door_contact)[idx] ? " opened" : " closed");
+          src: !lambda |-
+            const char *dn[4] = {"${door1_name}", "${door2_name}", "${door3_name}", "${door4_name}"};
+            return std::string(dn[idx]);
+          cat: !lambda "return id(g_door_contact)[idx] ? panel::LOG_ARMED : panel::LOG_SECURE;"
+
+  # Fold one raw Home Assistant state string into a door slot.
+  - id: door_ingest
+    parameters:
+      idx: int
+      raw: string
+    then:
+      - lambda: |-
+          int was = id(g_door_state)[idx];
+          int now = panel::door_state_from_raw(raw);
+          id(g_door_state)[idx] = now;
+          if (now != panel::DOOR_UNKNOWN) {
+            id(g_door_seen)[idx] = millis();
+          }
+          if (now != was) {
+            id(g_door_changed)[idx] = id(ha_time).now().timestamp;
+          }
+      - script.execute: refresh_doors
+      - script.execute: refresh_home
+      - script.execute: refresh_header
+
+      # Log every door transition, so the activity page is a real log rather
+      # than a placeholder.
+      - script.execute:
+          id: log_event
+          text: !lambda |-
+            const char *dn[4] = {"${door1_name}", "${door2_name}", "${door3_name}", "${door4_name}"};
+            const char *kn[4] = {"${door1_kind}", "${door2_kind}", "${door3_kind}", "${door4_kind}"};
+            int s = id(g_door_state)[idx];
+            int k = panel::kind_id(kn[idx]);
+            if (s == panel::DOOR_UNKNOWN)
+              return std::string(dn[idx]) + " stopped reporting";
+            if (s == panel::DOOR_JAMMED)
+              return std::string(dn[idx]) + " jammed";
+            std::string verb = (k == panel::KIND_LOCK)
+                                 ? (s == panel::DOOR_SECURE ? " locked" : " unlocked")
+                                 : (s == panel::DOOR_SECURE ? " closed" : " opened");
+            return std::string(dn[idx]) + verb;
+          src: !lambda |-
+            const char *dn[4] = {"${door1_name}", "${door2_name}", "${door3_name}", "${door4_name}"};
+            return std::string(dn[idx]);
+          cat: !lambda |-
+            return id(g_door_state)[idx] == panel::DOOR_UNKNOWN ? panel::LOG_FAULT
+                                                                : panel::LOG_SECURE;
+
+# =============================================================================
+# Doors
+# =============================================================================
+
+binary_sensor:
+  # Contact state per door. Opening any of these while armed is what
+  # starts the entry delay - the lock entity alone cannot see it.
+  - platform: homeassistant
+    id: door1_open
+    entity_id: ${door1_contact}
+    internal: true
+    on_state:
+      - lambda: "id(g_door_contact)[0] = x;"
+      - script.execute: { id: contact_changed, idx: 0 }
+
+  - platform: homeassistant
+    id: door2_open
+    entity_id: ${door2_contact}
+    internal: true
+    on_state:
+      - lambda: "id(g_door_contact)[1] = x;"
+      - script.execute: { id: contact_changed, idx: 1 }
+
+  - platform: homeassistant
+    id: door3_open
+    entity_id: ${door3_contact}
+    internal: true
+    on_state:
+      - lambda: "id(g_door_contact)[2] = x;"
+      - script.execute: { id: contact_changed, idx: 2 }
+
+  - platform: homeassistant
+    id: door4_open
+    entity_id: ${door4_contact}
+    internal: true
+    on_state:
+      - lambda: "id(g_door_contact)[3] = x;"
+      - script.execute: { id: contact_changed, idx: 3 }
+
+text_sensor:
+  - platform: homeassistant
+    id: door1_raw
+    entity_id: ${door1_entity}
+    internal: true
+    on_value:
+      - script.execute: { id: door_ingest, idx: 0, raw: !lambda "return x;" }
+
+  - platform: homeassistant
+    id: door2_raw
+    entity_id: ${door2_entity}
+    internal: true
+    on_value:
+      - script.execute: { id: door_ingest, idx: 1, raw: !lambda "return x;" }
+
+  - platform: homeassistant
+    id: door3_raw
+    entity_id: ${door3_entity}
+    internal: true
+    on_value:
+      - script.execute: { id: door_ingest, idx: 2, raw: !lambda "return x;" }
+
+  - platform: homeassistant
+    id: door4_raw
+    entity_id: ${door4_entity}
+    internal: true
+    on_value:
+      - script.execute: { id: door_ingest, idx: 3, raw: !lambda "return x;" }
+
+  # What the panel thinks the alarm is doing, published back to Home Assistant.
+  # The panel is the source of truth; this is the mirror.
+  - platform: template
+    id: panel_state_text
+    name: "Panel alarm state"
+    lambda: 'return std::string(panel::state_key(id(g_alarm_state)));'
+    update_interval: 5s
+
+# =============================================================================
+# Numeric sensors
+# =============================================================================
+
+sensor:
+  - platform: wifi_signal
+    id: wifi_rssi
+    update_interval: 30s
+    internal: true
+
+  # --- door batteries, for the "battery 82%" half of a door sub-line --------
+  - platform: homeassistant
+    id: door1_batt
+    entity_id: ${door1_entity}
+    attribute: battery_level
+    internal: true
+    on_value:
+      - lambda: "id(g_door_battery)[0] = (int) x;"
+
+  - platform: homeassistant
+    id: door2_batt
+    entity_id: ${door2_entity}
+    attribute: battery_level
+    internal: true
+    on_value:
+      - lambda: "id(g_door_battery)[1] = (int) x;"
+
+  - platform: homeassistant
+    id: door4_batt
+    entity_id: ${door4_entity}
+    attribute: battery_level
+    internal: true
+    on_value:
+      - lambda: "id(g_door_battery)[3] = (int) x;"
+
+  # --- outside --------------------------------------------------------------
+  - platform: homeassistant
+    id: outside_temp_sensor
+    entity_id: ${outside_temp}
+    internal: true
+    on_value:
+      - script.execute: refresh_home
+
+  - platform: homeassistant
+    id: outside_feels_sensor
+    entity_id: ${outside_feels_like}
+    internal: true
+    on_value:
+      - script.execute: refresh_home
+
+  # --- propane --------------------------------------------------------------
+  # Threshold state, not attention state: the VALUE tints, the card does not.
+  # design/components.md #2 is emphatic about the difference.
+  #
+  # The tank monitor reports a depth in inches, not a percentage, so the
+  # percentage is derived here rather than expected from Home Assistant.
+  # ${propane_full_inches} is the depth of a full tank.
+  - platform: homeassistant
+    id: propane_in
+    entity_id: ${propane_inches}
+    internal: true
+    on_value:
+      - component.update: propane_pct
+      - script.execute: refresh_home
+
+  - platform: template
+    id: propane_pct
+    internal: true
+    update_interval: 60s
+    lambda: |-
+      if (!id(propane_in).has_state())
+        return {};
+      float p = (id(propane_in).state / ${propane_full_inches}) * 100.0f;
+      if (p > 100.0f) p = 100.0f;
+      if (p < 0.0f) p = 0.0f;
+      return p;
+    on_value:
+      - script.execute: refresh_home
+      # Log each band crossing once, not every tick while it sits below a line.
+      # A one-percent window is enough: the tank does not move faster than that
+      # between readings.
+      - if:
+          condition:
+            lambda: |-
+              return (x <= ${propane_amber_at} && x > ${propane_amber_at} - 1.0) ||
+                     (x <= ${propane_red_at}   && x > ${propane_red_at}   - 1.0);
+          then:
+            - script.execute:
+                id: log_event
+                text: !lambda 'return "Propane fell to " + panel::pct(x);'
+                src: "Tank"
+                cat: !lambda "return x <= ${propane_red_at} ? panel::LOG_FAULT : panel::LOG_INFO;"
+
+  - platform: homeassistant
+    id: propane_t
+    entity_id: ${propane_temp}
+    internal: true
+    on_value:
+      - script.execute: refresh_home
+
+  # --- ambient light, drives the theme --------------------------------------
+  - platform: homeassistant
+    id: ambient_light
+    entity_id: ${ambient_lux}
+    internal: true
+    on_value:
+      - script.execute: evaluate_theme
+
+# =============================================================================
+# Link health lives in elk-ridge.yaml, on the api: block itself.
+#
+# The header dot goes amber when anything is stale. With the API down every
+# Home Assistant sensor is stale by definition, so that is the first thing the
+# dot reports - visible from the doorway without opening a screen.
+# =============================================================================
+
+interval:
+  # Staleness is time-based, so it has to be re-evaluated even when nothing
+  # reports - that is the whole point of a staleness window.
+  - interval: 5s
+    then:
+      - script.execute: recompute_stale
+      - script.execute: refresh_header
+      - script.execute: refresh_doors
+      - script.execute: refresh_home

@@ -1,0 +1,1044 @@
+# =============================================================================
+# ui_scripts.yaml - navigation, and everything that binds state to the UI
+#
+# The UI is dumb. No widget decides anything for itself; these scripts read the
+# alarm state and the sensor globals and push text and colour out.
+#
+# Colours go through panel::col(ROLE) rather than an ESPHome `color:` id,
+# because a colour chosen at runtime has to know which theme is live. That is
+# the same rule as "never write a hex into a widget", one level down.
+#
+# The refresh scripts drive LVGL directly rather than emitting dozens of
+# lvgl.widget.update actions. Four door cards and six light cards are the same
+# card four and six times over, so they are one loop, not forty stanzas.
+# =============================================================================
+
+globals:
+  - id: g_theme_day
+    type: bool
+    restore_value: false
+    initial_value: "false"
+  # 0 auto, 1 always day, 2 always night. A manual pick persists until changed
+  # back - never until the next sunrise.
+  - id: g_theme_override
+    type: int
+    restore_value: true
+    initial_value: "0"
+  - id: g_active_tab
+    type: int
+    restore_value: false
+    initial_value: "1"
+  - id: g_filter
+    type: int
+    restore_value: false
+    initial_value: "0"
+
+script:
+  # ===========================================================================
+  # Navigation
+  #
+  # design/flows.md: the tab bar is the only navigation at tab level - no back
+  # button, no breadcrumb, no gesture. The task level has exactly one exit.
+  # Hiding the tab bar is what tells the user they are in the middle of
+  # something, so it is hidden by the nav script, not by the page.
+  # ===========================================================================
+  - id: nav_home
+    then:
+      - lambda: "id(g_in_task) = false; id(g_active_tab) = 1; id(g_asleep) = false; id(g_idle_secs) = 0;"
+      - script.execute: backlight_on
+      - lvgl.widget.update: { id: hdr, hidden: false }
+      - lvgl.widget.update: { id: tabbar, hidden: false }
+      - script.execute: apply_tabs
+      - lvgl.page.show: page_home
+      - script.execute: refresh_home
+
+  - id: nav_doors
+    then:
+      - lambda: "id(g_in_task) = false; id(g_active_tab) = 3; id(g_asleep) = false; id(g_idle_secs) = 0;"
+      - script.execute: backlight_on
+      - lvgl.widget.update: { id: hdr, hidden: false }
+      - lvgl.widget.update: { id: tabbar, hidden: false }
+      - script.execute: apply_tabs
+      - lvgl.page.show: page_doors
+      - script.execute: refresh_doors
+
+  - id: nav_lights
+    then:
+      - lambda: "id(g_in_task) = false; id(g_active_tab) = 4; id(g_asleep) = false; id(g_idle_secs) = 0;"
+      - script.execute: backlight_on
+      - lvgl.widget.update: { id: hdr, hidden: false }
+      - lvgl.widget.update: { id: tabbar, hidden: false }
+      - script.execute: apply_tabs
+      - lvgl.page.show: page_lights
+      - script.execute: refresh_lights
+
+  - id: nav_climate
+    then:
+      - lambda: "id(g_in_task) = false; id(g_active_tab) = 5; id(g_asleep) = false; id(g_idle_secs) = 0;"
+      - script.execute: backlight_on
+      - lvgl.widget.update: { id: hdr, hidden: false }
+      - lvgl.widget.update: { id: tabbar, hidden: false }
+      - script.execute: apply_tabs
+      - lvgl.page.show: page_climate
+      - script.execute: refresh_climate
+
+  - id: nav_activity
+    then:
+      - lambda: "id(g_in_task) = false; id(g_active_tab) = 6; id(g_asleep) = false; id(g_idle_secs) = 0;"
+      - script.execute: backlight_on
+      - lvgl.widget.update: { id: hdr, hidden: false }
+      - lvgl.widget.update: { id: tabbar, hidden: false }
+      - script.execute: apply_tabs
+      - lvgl.page.show: page_activity
+      - script.execute: refresh_activity
+
+  # --- task level: no tab bar ------------------------------------------------
+  - id: nav_arm_mode
+    then:
+      - lambda: "id(g_in_task) = true; id(g_asleep) = false; id(g_idle_secs) = 0;"
+      - script.execute: backlight_on
+      - lvgl.widget.update: { id: hdr, hidden: false }
+      - lvgl.widget.update: { id: tabbar, hidden: true }
+      - lvgl.page.show: page_arm_mode
+      - script.execute: refresh_arm_mode
+
+  - id: nav_arm_code
+    then:
+      - lambda: "id(g_in_task) = true; id(g_asleep) = false; id(g_idle_secs) = 0;"
+      - script.execute: backlight_on
+      - lvgl.widget.update: { id: hdr, hidden: false }
+      - lvgl.widget.update: { id: tabbar, hidden: true }
+      - lvgl.page.show: page_arm_code
+      - script.execute: refresh_code
+
+  # The countdown pages are the whole 800 x 480 - no header either.
+  - id: nav_countdown
+    then:
+      - lambda: "id(g_in_task) = true; id(g_asleep) = false; id(g_idle_secs) = 0;"
+      - script.execute: backlight_on
+      - lvgl.widget.update: { id: hdr, hidden: true }
+      - lvgl.widget.update: { id: tabbar, hidden: true }
+      - lvgl.page.show: page_countdown
+      - script.execute: refresh_countdown
+
+  # ===========================================================================
+  # Tab bar state
+  #
+  # Only one child carries the active style. SECURITY is never active, because
+  # the page it opens hides the bar.
+  # ===========================================================================
+  - id: apply_tabs
+    then:
+      - lambda: |-
+          lv_obj_t *bgs[6]  = {id(tab1), id(tab2), id(tab3), id(tab4), id(tab5), id(tab6)};
+          lv_obj_t *ics[6]  = {id(tab1_ic), id(tab2_ic), id(tab3_ic), id(tab4_ic), id(tab5_ic), id(tab6_ic)};
+          lv_obj_t *txs[6]  = {id(tab1_tx), id(tab2_tx), id(tab3_tx), id(tab4_tx), id(tab5_tx), id(tab6_tx)};
+
+          lv_color_t chrome = lv_color_hex(panel::col(panel::CHROME));
+          lv_color_t muted  = lv_color_hex(panel::col(panel::TEXT_MUTED));
+          lv_color_t ember  = lv_color_hex(panel::col(panel::EMBER));
+          lv_color_t tabbg  = lv_color_hex(panel::col(panel::EMBER_TAB_BG));
+
+          int active = id(g_active_tab);
+          for (int i = 0; i < 6; i++) {
+            bool on = (i + 1) == active;
+            lv_obj_set_style_bg_color(bgs[i], on ? tabbg : chrome, LV_PART_MAIN);
+            // An inactive tab keeps a 3px top border in the bar colour, so
+            // nothing shifts when the active one gains its ember bar.
+            lv_obj_set_style_border_color(bgs[i], on ? ember : chrome, LV_PART_MAIN);
+            lv_obj_set_style_text_color(ics[i], on ? ember : muted, LV_PART_MAIN);
+            lv_obj_set_style_text_color(txs[i], on ? ember : muted, LV_PART_MAIN);
+          }
+          lv_obj_set_style_bg_color(id(tabbar), chrome, LV_PART_MAIN);
+          lv_obj_set_style_border_color(id(tabbar), lv_color_hex(panel::col(panel::HAIRLINE)), LV_PART_MAIN);
+
+  # ===========================================================================
+  # Header
+  # ===========================================================================
+  - id: refresh_header
+    then:
+      - lambda: |-
+          auto t = id(ha_time).now();
+          lv_label_set_text(id(hdr_time), panel::clock_now(t).c_str());
+          lv_label_set_text(id(hdr_date), panel::date_now(t).c_str());
+
+          bool linked = id(g_api_down_since) == 0;
+          bool all_reporting = true;
+          for (int i = 0; i < 4; i++)
+            if (id(g_door_state)[i] == panel::DOOR_UNKNOWN) all_reporting = false;
+
+          // The dot is secure only when the panel is healthy AND every sensor
+          // has reported inside its window.
+          int role = (linked && all_reporting) ? panel::GREEN : panel::AMBER;
+          lv_obj_set_style_bg_color(id(hdr_dot), lv_color_hex(panel::col(role)), LV_PART_MAIN);
+
+          // Wi-Fi shows a disconnected variant rather than vanishing.
+          lv_label_set_text(id(hdr_wifi), linked ? "\U000F05A9" : "\U000F05AA");
+          lv_obj_set_style_text_color(id(hdr_wifi),
+            lv_color_hex(panel::col(linked ? panel::TEXT_MUTED : panel::AMBER)), LV_PART_MAIN);
+
+  # ===========================================================================
+  # page_home
+  # ===========================================================================
+  - id: refresh_home
+    then:
+      - lambda: |-
+          const int st = id(g_alarm_state);
+          const int role = panel::hero_role(st);
+          const lv_color_t c = lv_color_hex(panel::col(role));
+
+          // --- hero ----------------------------------------------------------
+          lv_label_set_text(id(hero_word), panel::state_word(st));
+          lv_obj_set_style_text_color(id(hero_word), c, LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(hero_dot), c, LV_PART_MAIN);
+          lv_obj_set_style_shadow_color(id(hero_dot), c, LV_PART_MAIN);
+
+          // Sub-line: one sentence, written for the state. When a zone is open
+          // and the system is disarmed it says what is open instead of
+          // claiming all zones are clear.
+          // "Not clear" and "open" are different claims. A sensor that has
+          // never reported is not open - we have no idea what it is, and
+          // saying "is open" about it is the same lie as saying "is closed".
+          int not_clear = 0, n_open = 0, n_quiet = 0;
+          std::string first_open, first_quiet;
+          const char *dn[4] = {"${door1_name}", "${door2_name}", "${door3_name}", "${door4_name}"};
+          for (int i = 0; i < 4; i++) {
+            const int s = id(g_door_contact)[i] ? panel::DOOR_OPEN : id(g_door_state)[i];
+            if (s == panel::DOOR_SECURE) continue;
+            not_clear++;
+            if (s == panel::DOOR_UNKNOWN) {
+              n_quiet++;
+              if (first_quiet.empty()) first_quiet = dn[i];
+            } else {
+              n_open++;
+              if (first_open.empty()) first_open = dn[i];
+            }
+          }
+
+          std::string sub;
+          switch (st) {
+            case panel::ST_ARMED_STAY:  sub = "Perimeter armed. Motion off."; break;
+            case panel::ST_ARMED_AWAY:  sub = "Everything armed."; break;
+            case panel::ST_ARMED_NIGHT: sub = "Perimeter and downstairs motion."; break;
+            case panel::ST_ARMING:      sub = "Exit delay running."; break;
+            case panel::ST_PENDING:     sub = "Enter your code."; break;
+            case panel::ST_TRIGGERED:   sub = id(g_trigger_zone) + " opened at " +
+                                              panel::clock_at(id(g_last_event_at)) + "."; break;
+            default: {
+              char buf[128];
+              if (id(g_api_down_since) != 0) {
+                // Same lie, one level up: the zones are not faulted, the panel
+                // simply cannot see them. Say which, and say what still works -
+                // the keypad and the state machine are local and unaffected.
+                sub = "Home Assistant unreachable. Zone state unknown; the keypad still works.";
+              } else if (not_clear == 0) {
+                sub = "All ${zone_count} zones clear. Ready to arm.";
+              } else if (n_open > 0) {
+                snprintf(buf, sizeof(buf), "%d of ${zone_count} clear. %s is open.",
+                         ${zone_count} - not_clear, first_open.c_str());
+                sub = buf;
+              } else if (n_quiet == 1) {
+                snprintf(buf, sizeof(buf), "%d of ${zone_count} clear. %s is not reporting.",
+                         ${zone_count} - not_clear, first_quiet.c_str());
+                sub = buf;
+              } else {
+                snprintf(buf, sizeof(buf), "%d of ${zone_count} clear. %d sensors are not reporting.",
+                         ${zone_count} - not_clear, n_quiet);
+                sub = buf;
+              }
+            }
+          }
+          if (panel::is_armed(st) && !id(g_bypass_text).empty())
+            sub += " " + id(g_bypass_text);
+
+          // There is nothing to diverge from any more - this line reflects
+          // Alarmo, it does not race it.
+          lv_label_set_text(id(hero_sub), sub.c_str());
+
+          // Last event. Before the clock has synced there is no time to show,
+          // and "--:--" next to an event reads like a broken timestamp rather
+          // than a panel that has not heard from Home Assistant yet.
+          std::string ev = id(g_last_event);
+          if (id(g_last_event_at) > 0)
+            ev += "  \xC2\xB7  " + panel::clock_at(id(g_last_event_at));
+          lv_label_set_text(id(hero_event_text), ev.c_str());
+
+          // Primary action.
+          bool armed = panel::is_armed(st);
+          lv_label_set_text(id(hero_action_text), armed ? "DISARM" : "ARM SYSTEM");
+          lv_label_set_text(id(hero_action_icon), armed ? "\U000F0CCC" : "\U000F0CC8");
+
+          // --- outside temperature -------------------------------------------
+          // No alarm state: the value stays text_primary whatever it reads.
+          if (id(outside_temp_sensor).has_state())
+            lv_label_set_text(id(temp_value), panel::one_dp(id(outside_temp_sensor).state).c_str());
+          else
+            lv_label_set_text(id(temp_value), "--");
+          if (id(outside_feels_sensor).has_state())
+            lv_label_set_text(id(temp_feels),
+              ("Feels " + panel::whole(id(outside_feels_sensor).state) + "\xC2\xB0").c_str());
+          else
+            lv_label_set_text(id(temp_feels), "");
+
+          // --- propane --------------------------------------------------------
+          // A THRESHOLD state: the value and the fill tint, the card does not.
+          // Three bands - green, amber at 30, red at 15 - so the tile answers
+          // "do I need to do something about this" without a reorder figure
+          // printed next to it.
+          if (id(propane_pct).has_state()) {
+            float p = id(propane_pct).state;
+            lv_label_set_text(id(prop_value), panel::pct(p).c_str());
+            int prole = (p <= ${propane_red_at})   ? panel::RED
+                      : (p <= ${propane_amber_at}) ? panel::AMBER
+                                                   : panel::GREEN;
+            lv_obj_set_style_text_color(id(prop_value), lv_color_hex(panel::col(prole)), LV_PART_MAIN);
+            lv_bar_set_value(id(prop_bar), (int) p, LV_ANIM_OFF);
+            lv_obj_set_style_bg_color(id(prop_bar), lv_color_hex(panel::col(prole)), LV_PART_INDICATOR);
+          } else {
+            lv_label_set_text(id(prop_value), "--");
+            lv_bar_set_value(id(prop_bar), 0, LV_ANIM_OFF);
+          }
+          if (id(propane_in).has_state() && id(propane_t).has_state()) {
+            std::string m = panel::one_dp(id(propane_in).state) + " in \xC2\xB7 " +
+                            panel::one_dp(id(propane_t).state) + "\xC2\xB0";
+            lv_label_set_text(id(prop_meta), m.c_str());
+          } else {
+            lv_label_set_text(id(prop_meta), "");
+          }
+
+          // --- doors & garage tile --------------------------------------------
+          // An ATTENTION state: the whole card tints, because something needs a
+          // person. Three faces, per design/screens.md.
+          int unknown_n = 0, open_n = 0;
+          for (int i = 0; i < 4; i++) {
+            const int ds = id(g_door_contact)[i] ? panel::DOOR_OPEN : id(g_door_state)[i];
+            if (ds == panel::DOOR_UNKNOWN) unknown_n++;
+            else if (ds != panel::DOOR_SECURE) open_n++;
+          }
+
+          int tint_bg, tint_border, tile_role;
+          std::string headline;
+          bool needs_badge = true;
+          // With the link down every door is unknown, but the doors are not the
+          // problem and saying "4 not reporting" blames them for it. Name the
+          // thing that is actually broken.
+          if (id(g_api_down_since) != 0) {
+            tint_bg = panel::AMBER_TINT_BG; tint_border = panel::AMBER_TINT_BORDER; tile_role = panel::AMBER;
+            headline = "No link to HA";
+          } else if (open_n > 0 && panel::is_armed(st)) {
+            tint_bg = panel::RED_TINT_BG; tint_border = panel::RED_TINT_BORDER; tile_role = panel::RED;
+            headline = std::to_string(open_n) + " open while armed";
+          } else if (unknown_n > 0) {
+            tint_bg = panel::AMBER_TINT_BG; tint_border = panel::AMBER_TINT_BORDER; tile_role = panel::AMBER;
+            headline = std::to_string(unknown_n) + " not reporting";
+          } else if (open_n > 0) {
+            tint_bg = panel::AMBER_TINT_BG; tint_border = panel::AMBER_TINT_BORDER; tile_role = panel::AMBER;
+            headline = std::to_string(open_n) + " unlocked";
+          } else {
+            tint_bg = panel::CARD; tint_border = panel::HAIRLINE; tile_role = panel::GREEN;
+            headline = "All secure";
+            needs_badge = false;
+          }
+          lv_obj_set_style_bg_color(id(tile_doors), lv_color_hex(panel::col(tint_bg)), LV_PART_MAIN);
+          lv_obj_set_style_border_color(id(tile_doors), lv_color_hex(panel::col(tint_border)), LV_PART_MAIN);
+          lv_label_set_text(id(doors_value), headline.c_str());
+          lv_obj_set_style_text_color(id(doors_value), lv_color_hex(panel::col(tile_role)), LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(doors_badge), lv_color_hex(panel::col(tile_role)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(doors_badge_icon), lv_color_hex(panel::col(tile_role)), LV_PART_MAIN);
+          if (needs_badge)
+            lv_obj_clear_flag(id(doors_badge), LV_OBJ_FLAG_HIDDEN);
+          else
+            lv_obj_add_flag(id(doors_badge), LV_OBJ_FLAG_HIDDEN);
+
+  # ===========================================================================
+  # page_doors
+  # ===========================================================================
+  - id: refresh_doors
+    then:
+      - lambda: |-
+          lv_obj_t *cards[4] = {id(door1_card), id(door2_card), id(door3_card), id(door4_card)};
+          lv_obj_t *icons[4] = {id(door1_icon), id(door2_icon), id(door3_icon), id(door4_icon)};
+          lv_obj_t *names[4] = {id(door1_name), id(door2_name), id(door3_name), id(door4_name)};
+          lv_obj_t *chips[4] = {id(door1_chip), id(door2_chip), id(door3_chip), id(door4_chip)};
+          lv_obj_t *subs[4]  = {id(door1_sub), id(door2_sub), id(door3_sub), id(door4_sub)};
+          lv_obj_t *btns[4]  = {id(door1_btn), id(door2_btn), id(door3_btn), id(door4_btn)};
+          const char *kinds[4] = {"${door1_kind}", "${door2_kind}", "${door3_kind}", "${door4_kind}"};
+
+          int secure_n = 0, unknown_n = 0, open_n = 0;
+          time_t now = id(ha_time).now().timestamp;
+
+          for (int i = 0; i < 4; i++) {
+            // A door standing open is open, whatever the deadbolt thinks. The
+            // contact outranks the lock here, because that is the fact an
+            // alarm panel exists to report.
+            const bool wide_open = id(g_door_contact)[i];
+            const int s = wide_open ? panel::DOOR_OPEN : id(g_door_state)[i];
+            const int k = panel::kind_id(kinds[i]);
+            const int role = panel::door_role(s);
+            const lv_color_t c = lv_color_hex(panel::col(role));
+
+            if (s == panel::DOOR_SECURE) secure_n++;
+            else if (s == panel::DOOR_UNKNOWN) unknown_n++;
+            else open_n++;
+
+            // One mapping from (state, kind) to the whole card.
+            lv_label_set_text(icons[i], panel::door_glyph(s, k));
+            lv_obj_set_style_text_color(icons[i], c, LV_PART_MAIN);
+            // "UNLOCKED" would understate a door that is physically ajar.
+            lv_label_set_text(chips[i], wide_open ? "OPEN" : panel::door_chip(s, k));
+            lv_obj_set_style_text_color(chips[i], c, LV_PART_MAIN);
+            lv_obj_set_style_bg_color(chips[i], c, LV_PART_MAIN);
+            lv_label_set_text(btns[i], panel::door_button(s, k));
+
+            int bg, bd, sub_role;
+            if (s == panel::DOOR_UNKNOWN) {
+              bg = panel::AMBER_TINT_BG; bd = panel::AMBER_TINT_BORDER; sub_role = panel::AMBER_MUTED;
+            } else if (s == panel::DOOR_SECURE) {
+              bg = panel::CARD; bd = panel::HAIRLINE; sub_role = panel::TEXT_MUTED;
+            } else {
+              bg = panel::RED_TINT_BG; bd = panel::RED_TINT_BORDER; sub_role = panel::RED_MUTED;
+            }
+            lv_obj_set_style_bg_color(cards[i], lv_color_hex(panel::col(bg)), LV_PART_MAIN);
+            lv_obj_set_style_border_color(cards[i], lv_color_hex(panel::col(bd)), LV_PART_MAIN);
+            lv_obj_set_style_text_color(names[i], lv_color_hex(panel::col(panel::TEXT_PRIMARY)), LV_PART_MAIN);
+            lv_obj_set_style_text_color(subs[i], lv_color_hex(panel::col(sub_role)), LV_PART_MAIN);
+
+            // The sub-line is the REASON, not a repeat of the chip. The word
+            // "Unknown" is never allowed to stand on its own.
+            std::string sub;
+            if (s == panel::DOOR_UNKNOWN) {
+              sub = id(g_door_seen)[i] == 0
+                      ? "Never reported since the panel started"
+                      : "No report since " + panel::clock_at(id(g_door_changed)[i]) + " \xC2\xB7 sensor offline";
+            } else if (s == panel::DOOR_JAMMED) {
+              sub = "Motor stalled at " + panel::clock_at(id(g_door_changed)[i]);
+            } else if (s == panel::DOOR_SECURE) {
+              sub = std::string(k == panel::KIND_LOCK ? "Locked at " : "Closed at ") +
+                    panel::clock_at(id(g_door_changed)[i]);
+              if (id(g_door_battery)[i] >= 0)
+                sub += " \xC2\xB7 battery " + std::to_string(id(g_door_battery)[i]) + "%";
+            } else {
+              sub = "Open " + panel::dur_since(id(g_door_changed)[i], now);
+              if (panel::is_armed(id(g_alarm_state))) sub += " \xC2\xB7 armed";
+              else sub += " \xC2\xB7 blocks Away arming";
+            }
+            lv_label_set_text(subs[i], sub.c_str());
+
+            // Button styling: secondary normally, amber-outlined for Retry,
+            // filled red for something open while armed.
+            if (s == panel::DOOR_UNKNOWN || s == panel::DOOR_JAMMED) {
+              lv_obj_set_style_bg_color(btns[i], lv_color_hex(panel::col(panel::CARD)), LV_PART_MAIN);
+              lv_obj_set_style_border_color(btns[i], lv_color_hex(panel::col(panel::RETRY_BORDER)), LV_PART_MAIN);
+              lv_obj_set_style_border_width(btns[i], 1, LV_PART_MAIN);
+              lv_obj_set_style_text_color(btns[i], lv_color_hex(panel::col(panel::AMBER_TEXT)), LV_PART_MAIN);
+            } else if (s != panel::DOOR_SECURE) {
+              lv_obj_set_style_bg_color(btns[i], lv_color_hex(panel::col(panel::RED)), LV_PART_MAIN);
+              lv_obj_set_style_border_width(btns[i], 0, LV_PART_MAIN);
+              lv_obj_set_style_text_color(btns[i], lv_color_hex(panel::col(panel::RED_ON)), LV_PART_MAIN);
+            } else {
+              lv_obj_set_style_bg_color(btns[i], lv_color_hex(panel::col(panel::BTN_ON_CARD_BG)), LV_PART_MAIN);
+              lv_obj_set_style_border_color(btns[i], lv_color_hex(panel::col(panel::BORDER_STRONG)), LV_PART_MAIN);
+              lv_obj_set_style_border_width(btns[i], 1, LV_PART_MAIN);
+              lv_obj_set_style_text_color(btns[i], lv_color_hex(panel::col(panel::TEXT_PRIMARY)), LV_PART_MAIN);
+            }
+          }
+
+          char sum[64];
+          if (unknown_n > 0)
+            snprintf(sum, sizeof(sum), "%d secure \xC2\xB7 %d unknown", secure_n, unknown_n);
+          else if (open_n > 0)
+            snprintf(sum, sizeof(sum), "%d secure \xC2\xB7 %d open", secure_n, open_n);
+          else
+            snprintf(sum, sizeof(sum), "All %d secure", secure_n);
+          lv_label_set_text(id(doors_summary), sum);
+
+  # ===========================================================================
+  # page_lights
+  # ===========================================================================
+  - id: refresh_lights
+    then:
+      - lambda: |-
+          // Twelve cards. Slots 0-5 are dimmable and own a brightness track;
+          // 6-11 are switches and have none, so the track array is short and
+          // only indexed below DIMMABLE.
+          static const int DIMMABLE = 6;
+          lv_obj_t *cards[12] = {id(light1_card), id(light2_card), id(light3_card), id(light4_card), id(light5_card), id(light6_card),
+                                 id(light7_card), id(light8_card), id(light9_card), id(light10_card), id(light11_card), id(light12_card)};
+          lv_obj_t *icons[12] = {id(light1_icon), id(light2_icon), id(light3_icon), id(light4_icon), id(light5_icon), id(light6_icon),
+                                 id(light7_icon), id(light8_icon), id(light9_icon), id(light10_icon), id(light11_icon), id(light12_icon)};
+          lv_obj_t *names[12] = {id(light1_name), id(light2_name), id(light3_name), id(light4_name), id(light5_name), id(light6_name),
+                                 id(light7_name), id(light8_name), id(light9_name), id(light10_name), id(light11_name), id(light12_name)};
+          lv_obj_t *pills[12] = {id(light1_pill), id(light2_pill), id(light3_pill), id(light4_pill), id(light5_pill), id(light6_pill),
+                                 id(light7_pill), id(light8_pill), id(light9_pill), id(light10_pill), id(light11_pill), id(light12_pill)};
+          lv_obj_t *k_on[12]  = {id(light1_knob_on), id(light2_knob_on), id(light3_knob_on), id(light4_knob_on), id(light5_knob_on), id(light6_knob_on),
+                                 id(light7_knob_on), id(light8_knob_on), id(light9_knob_on), id(light10_knob_on), id(light11_knob_on), id(light12_knob_on)};
+          lv_obj_t *k_off[12] = {id(light1_knob_off), id(light2_knob_off), id(light3_knob_off), id(light4_knob_off), id(light5_knob_off), id(light6_knob_off),
+                                 id(light7_knob_off), id(light8_knob_off), id(light9_knob_off), id(light10_knob_off), id(light11_knob_off), id(light12_knob_off)};
+          lv_obj_t *vals[12]  = {id(light1_value), id(light2_value), id(light3_value), id(light4_value), id(light5_value), id(light6_value),
+                                 id(light7_value), id(light8_value), id(light9_value), id(light10_value), id(light11_value), id(light12_value)};
+          lv_obj_t *trks[6]   = {id(light1_track), id(light2_track), id(light3_track), id(light4_track), id(light5_track), id(light6_track)};
+          lv_obj_t *marks[12] = {id(light1_mark), id(light2_mark), id(light3_mark), id(light4_mark), id(light5_mark), id(light6_mark),
+                                 id(light7_mark), id(light8_mark), id(light9_mark), id(light10_mark), id(light11_mark), id(light12_mark)};
+
+          const bool editing = id(g_lights_edit);
+          int on_count = 0, kept = 0;
+          for (int i = 0; i < 12; i++) {
+            const bool on = id(g_light_on)[i];
+            const int bri = id(g_light_bri)[i];
+            const bool dimmable = i < DIMMABLE;
+            if (on) on_count++;
+
+            // A pin says "All off leaves this one alone". While editing, every
+            // card shows a checkbox instead, so you can see the whole set and
+            // change it in one pass rather than hunting for the pinned ones.
+            const bool swept = (id(g_sweep_mask) & (1 << i)) != 0;
+            if (!swept) kept++;
+            if (editing) {
+              lv_obj_clear_flag(marks[i], LV_OBJ_FLAG_HIDDEN);
+              lv_label_set_text(marks[i], swept ? "\U000F0135" : "\U000F0131");
+              lv_obj_set_style_text_color(marks[i],
+                lv_color_hex(panel::col(swept ? panel::EMBER : panel::TEXT_MUTED)), LV_PART_MAIN);
+            } else if (!swept) {
+              lv_obj_clear_flag(marks[i], LV_OBJ_FLAG_HIDDEN);
+              lv_label_set_text(marks[i], "\U000F0403");
+              lv_obj_set_style_text_color(marks[i],
+                lv_color_hex(panel::col(panel::AMBER)), LV_PART_MAIN);
+            } else {
+              lv_obj_add_flag(marks[i], LV_OBJ_FLAG_HIDDEN);
+            }
+
+            lv_obj_set_style_bg_color(cards[i],
+              lv_color_hex(panel::col(on ? panel::LIGHT_ON_BG : panel::CARD)), LV_PART_MAIN);
+            lv_obj_set_style_border_color(cards[i],
+              lv_color_hex(panel::col(on ? panel::LIGHT_ON_BORDER : panel::HAIRLINE)), LV_PART_MAIN);
+
+            lv_label_set_text(icons[i], on ? "\U000F06E9" : "\U000F0336");
+            lv_obj_set_style_text_color(icons[i],
+              lv_color_hex(panel::col(on ? panel::LIGHT_ACCENT : panel::TEXT_DISABLED)), LV_PART_MAIN);
+            lv_obj_set_style_text_color(names[i],
+              lv_color_hex(panel::col(on ? panel::TEXT_PRIMARY : panel::LIGHT_OFF_NAME)), LV_PART_MAIN);
+
+            // The pill reflects state; it is not a hit area of its own.
+            lv_obj_set_style_bg_color(pills[i],
+              lv_color_hex(panel::col(on ? panel::EMBER : panel::TRACK)), LV_PART_MAIN);
+            lv_obj_set_style_bg_color(k_on[i], lv_color_hex(panel::col(panel::EMBER_ON)), LV_PART_MAIN);
+            lv_obj_set_style_bg_color(k_off[i], lv_color_hex(panel::col(panel::KNOB_OFF)), LV_PART_MAIN);
+            if (on) {
+              lv_obj_clear_flag(k_on[i], LV_OBJ_FLAG_HIDDEN);
+              lv_obj_add_flag(k_off[i], LV_OBJ_FLAG_HIDDEN);
+            } else {
+              lv_obj_add_flag(k_on[i], LV_OBJ_FLAG_HIDDEN);
+              lv_obj_clear_flag(k_off[i], LV_OBJ_FLAG_HIDDEN);
+            }
+
+            // A dimmable light shows its level; a switch shows On/Off, so
+            // there is still something in the same place saying what it is
+            // doing rather than a blank where a percentage would be.
+            if (!on) {
+              lv_label_set_text(vals[i], "Off");
+            } else if (dimmable) {
+              char b[8];
+              snprintf(b, sizeof(b), "%d%%", bri);
+              lv_label_set_text(vals[i], b);
+            } else {
+              lv_label_set_text(vals[i], "On");
+            }
+            lv_obj_set_style_text_color(vals[i],
+              lv_color_hex(panel::col(on ? panel::TEXT_PRIMARY : panel::TEXT_DISABLED)), LV_PART_MAIN);
+
+            if (dimmable) {
+              lv_slider_set_value(trks[i], on ? bri : 0, LV_ANIM_OFF);
+              lv_obj_set_style_bg_color(trks[i],
+                lv_color_hex(panel::col(on ? panel::LIGHT_TRACK_ON : panel::TRACK)), LV_PART_MAIN);
+              lv_obj_set_style_bg_color(trks[i],
+                lv_color_hex(panel::col(panel::LIGHT_ACCENT)), LV_PART_INDICATOR);
+            }
+          }
+
+          // The header explains the mode rather than leaving you to work out
+          // why tapping a light stopped turning it on.
+          char sum[64];
+          if (editing)
+            snprintf(sum, sizeof(sum), "Tap the lights \"All off\" should skip");
+          else if (kept > 0)
+            snprintf(sum, sizeof(sum), "%d on \xC2\xB7 %d kept on", on_count, kept);
+          else
+            snprintf(sum, sizeof(sum), "%d on", on_count);
+          lv_label_set_text(id(lights_summary), sum);
+
+          lv_label_set_text(id(lights_all_off), editing ? "Done" : "All off");
+          lv_obj_set_style_bg_color(id(lights_all_off),
+            lv_color_hex(panel::col(editing ? panel::EMBER : panel::BTN_BG)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(lights_all_off),
+            lv_color_hex(panel::col(editing ? panel::EMBER_ON : panel::TEXT_PRIMARY)), LV_PART_MAIN);
+
+  # ===========================================================================
+  # page_activity
+  # ===========================================================================
+  - id: refresh_activity
+    then:
+      - lambda: |-
+          lv_obj_t *rows[5]  = {id(log1_row), id(log2_row), id(log3_row), id(log4_row), id(log5_row)};
+          lv_obj_t *times[5] = {id(log1_time), id(log2_time), id(log3_time), id(log4_time), id(log5_time)};
+          lv_obj_t *dots[5]  = {id(log1_dot), id(log2_dot), id(log3_dot), id(log4_dot), id(log5_dot)};
+          lv_obj_t *texts[5] = {id(log1_text), id(log2_text), id(log3_text), id(log4_text), id(log5_text)};
+          lv_obj_t *srcs[5]  = {id(log1_src), id(log2_src), id(log3_src), id(log4_src), id(log5_src)};
+
+          for (int i = 0; i < 5; i++) {
+            if (i >= (int) id(g_log_time).size()) {
+              lv_obj_add_flag(rows[i], LV_OBJ_FLAG_HIDDEN);
+              continue;
+            }
+            lv_obj_clear_flag(rows[i], LV_OBJ_FLAG_HIDDEN);
+            const int cat = id(g_log_cat)[i];
+            const bool fault = cat == panel::LOG_FAULT;
+
+            lv_label_set_text(times[i], id(g_log_time)[i].c_str());
+            lv_label_set_text(texts[i], id(g_log_text)[i].c_str());
+            lv_label_set_text(srcs[i], id(g_log_src)[i].c_str());
+            lv_obj_set_style_bg_color(dots[i], lv_color_hex(panel::col(panel::log_role(cat))), LV_PART_MAIN);
+
+            // A fault row takes the attention tint across its whole background,
+            // so a problem in the log is visible while scrolling past.
+            lv_obj_set_style_bg_color(rows[i],
+              lv_color_hex(panel::col(fault ? panel::AMBER_TINT_BG : panel::CARD)), LV_PART_MAIN);
+            lv_obj_set_style_border_color(rows[i],
+              lv_color_hex(panel::col(fault ? panel::AMBER_TINT_BORDER : panel::ROW_BORDER)), LV_PART_MAIN);
+            lv_obj_set_style_text_color(texts[i],
+              lv_color_hex(panel::col(fault ? panel::AMBER_TEXT : panel::TEXT_PRIMARY)), LV_PART_MAIN);
+            lv_obj_set_style_text_color(times[i],
+              lv_color_hex(panel::col(fault ? panel::AMBER_MUTED : panel::TEXT_MUTED)), LV_PART_MAIN);
+            lv_obj_set_style_text_color(srcs[i],
+              lv_color_hex(panel::col(fault ? panel::AMBER_MUTED : panel::TEXT_MUTED)), LV_PART_MAIN);
+          }
+
+  # ===========================================================================
+  # page_climate
+  # ===========================================================================
+  # ===========================================================================
+  # page_climate - three zones, same loop
+  # ===========================================================================
+  - id: refresh_climate
+    then:
+      - lambda: |-
+          lv_obj_t *cards[3] = {id(cz1_card), id(cz2_card), id(cz3_card)};
+          lv_obj_t *names[3] = {id(cz1_name), id(cz2_name), id(cz3_name)};
+          lv_obj_t *chips[3] = {id(cz1_chip), id(cz2_chip), id(cz3_chip)};
+          lv_obj_t *nows[3]  = {id(cz1_now), id(cz2_now), id(cz3_now)};
+          lv_obj_t *nowu[3]  = {id(cz1_now_unit), id(cz2_now_unit), id(cz3_now_unit)};
+          lv_obj_t *sets[3]  = {id(cz1_set), id(cz2_set), id(cz3_set)};
+          lv_obj_t *setu[3]  = {id(cz1_set_unit), id(cz2_set_unit), id(cz3_set_unit)};
+          lv_obj_t *minus[3] = {id(cz1_minus), id(cz2_minus), id(cz3_minus)};
+          lv_obj_t *plus[3]  = {id(cz1_plus), id(cz2_plus), id(cz3_plus)};
+          lv_obj_t *mtx[3]   = {id(cz1_minus_tx), id(cz2_minus_tx), id(cz3_minus_tx)};
+          lv_obj_t *ptx[3]   = {id(cz1_plus_tx), id(cz2_plus_tx), id(cz3_plus_tx)};
+
+          lv_obj_t *m_auto[3] = {id(cz1_m_auto), id(cz2_m_auto), id(cz3_m_auto)};
+          lv_obj_t *m_heat[3] = {id(cz1_m_heat), id(cz2_m_heat), id(cz3_m_heat)};
+          lv_obj_t *m_cool[3] = {id(cz1_m_cool), id(cz2_m_cool), id(cz3_m_cool)};
+          lv_obj_t *t_auto[3] = {id(cz1_m_auto_tx), id(cz2_m_auto_tx), id(cz3_m_auto_tx)};
+          lv_obj_t *t_heat[3] = {id(cz1_m_heat_tx), id(cz2_m_heat_tx), id(cz3_m_heat_tx)};
+          lv_obj_t *t_cool[3] = {id(cz1_m_cool_tx), id(cz2_m_cool_tx), id(cz3_m_cool_tx)};
+
+          esphome::text_sensor::TextSensor *modes[3]   = {id(climate1_mode), id(climate2_mode), id(climate3_mode)};
+          esphome::text_sensor::TextSensor *actions[3] = {id(climate1_action), id(climate2_action), id(climate3_action)};
+          esphome::sensor::Sensor *currents[3]         = {id(climate1_current), id(climate2_current), id(climate3_current)};
+
+          const lv_color_t primary   = lv_color_hex(panel::col(panel::TEXT_PRIMARY));
+          const lv_color_t secondary = lv_color_hex(panel::col(panel::TEXT_SECONDARY));
+          const lv_color_t ember_on  = lv_color_hex(panel::col(panel::EMBER_ON));
+          const lv_color_t btn       = lv_color_hex(panel::col(panel::BTN_BG));
+          const lv_color_t strong    = lv_color_hex(panel::col(panel::BORDER_STRONG));
+
+          for (int i = 0; i < 3; i++) {
+            const std::string mode = modes[i]->has_state() ? modes[i]->state : "";
+            const std::string act  = actions[i]->has_state() ? actions[i]->state : "";
+
+            lv_label_set_text(nows[i],
+              currents[i]->has_state() ? panel::whole(currents[i]->state).c_str() : "--");
+            lv_label_set_text(sets[i],
+              id(g_climate_setpoint)[i] > 0 ? panel::whole(id(g_climate_setpoint)[i]).c_str() : "--");
+
+            // What it is DOING, which is not what it is set to.
+            int role = panel::NEUTRAL_DOT;
+            const char *chip = "IDLE";
+            if (act == "heating")      { role = panel::EMBER; chip = "HEATING"; }
+            else if (act == "cooling") { role = panel::BLUE;  chip = "COOLING"; }
+            else if (act == "drying")  { role = panel::BLUE;  chip = "DRYING"; }
+            else if (act == "fan")     { role = panel::BLUE;  chip = "FAN"; }
+            else if (mode == "off")    { chip = "OFF"; }
+            else if (mode.empty())     { chip = "--"; }
+            lv_label_set_text(chips[i], chip);
+            lv_obj_set_style_text_color(chips[i], lv_color_hex(panel::col(role)), LV_PART_MAIN);
+            lv_obj_set_style_bg_color(chips[i], lv_color_hex(panel::col(role)), LV_PART_MAIN);
+
+            // Exactly one mode is live, and the colour it lights up in says
+            // what that mode DOES: heat is ember, cool is blue.
+            //
+            // Auto has no colour of its own, because "heat or cool, whichever
+            // is needed" is not a thing a single hue can mean. So it borrows
+            // the colour of whatever the system is doing right now - ember
+            // while it heats, blue while it cools, and a plain neutral fill
+            // when it is holding temperature. That is exactly the information
+            // Auto is hiding from you the rest of the time.
+            const bool on_auto = mode == "heat_cool" || mode == "auto";
+            const bool on_heat = mode == "heat";
+            const bool on_cool = mode == "cool";
+
+            int auto_role = (act == "heating") ? panel::EMBER
+                          : (act == "cooling") ? panel::BLUE
+                                               : panel::BORDER_STRONG;
+
+            lv_obj_t *btns[3]  = {m_auto[i], m_heat[i], m_cool[i]};
+            lv_obj_t *txs[3]   = {t_auto[i], t_heat[i], t_cool[i]};
+            const bool live[3] = {on_auto, on_heat, on_cool};
+            const int roles[3] = {auto_role, panel::EMBER, panel::BLUE};
+
+            for (int m = 0; m < 3; m++) {
+              if (!live[m]) {
+                lv_obj_set_style_bg_color(btns[m], btn, LV_PART_MAIN);
+                lv_obj_set_style_border_color(btns[m], strong, LV_PART_MAIN);
+                lv_obj_set_style_text_color(txs[m], secondary, LV_PART_MAIN);
+                continue;
+              }
+              const lv_color_t fill = lv_color_hex(panel::col(roles[m]));
+              lv_obj_set_style_bg_color(btns[m], fill, LV_PART_MAIN);
+              lv_obj_set_style_border_color(btns[m], fill, LV_PART_MAIN);
+              // BORDER_STRONG is a mid neutral, so it needs normal text rather
+              // than the on-fill colour, which is tuned for saturated fills.
+              lv_obj_set_style_text_color(txs[m],
+                roles[m] == panel::BORDER_STRONG ? primary : ember_on, LV_PART_MAIN);
+            }
+
+            lv_obj_set_style_bg_color(cards[i], lv_color_hex(panel::col(panel::CARD)), LV_PART_MAIN);
+            lv_obj_set_style_border_color(cards[i], lv_color_hex(panel::col(panel::HAIRLINE)), LV_PART_MAIN);
+            lv_obj_set_style_text_color(names[i], primary, LV_PART_MAIN);
+            lv_obj_set_style_text_color(nows[i], primary, LV_PART_MAIN);
+            lv_obj_set_style_text_color(nowu[i], secondary, LV_PART_MAIN);
+            lv_obj_set_style_text_color(setu[i], secondary, LV_PART_MAIN);
+            lv_obj_set_style_text_color(sets[i],
+              lv_color_hex(panel::col(mode == "off" || mode.empty() ? panel::TEXT_DISABLED : panel::EMBER)),
+              LV_PART_MAIN);
+            lv_obj_set_style_bg_color(minus[i], lv_color_hex(panel::col(panel::BTN_ON_CARD_BG)), LV_PART_MAIN);
+            lv_obj_set_style_bg_color(plus[i], lv_color_hex(panel::col(panel::BTN_ON_CARD_BG)), LV_PART_MAIN);
+            lv_obj_set_style_border_color(minus[i], strong, LV_PART_MAIN);
+            lv_obj_set_style_border_color(plus[i], strong, LV_PART_MAIN);
+            lv_obj_set_style_text_color(mtx[i], primary, LV_PART_MAIN);
+            lv_obj_set_style_text_color(ptx[i], primary, LV_PART_MAIN);
+          }
+
+          lv_obj_set_style_text_color(id(climate_title), primary, LV_PART_MAIN);
+          // The outside reading belongs here too - "should I open a window" is
+          // the same question as "should I change the setpoint".
+          if (id(outside_temp_sensor).has_state()) {
+            std::string o = "Outside " + panel::whole(id(outside_temp_sensor).state) + "\xC2\xB0";
+            lv_label_set_text(id(climate_outside), o.c_str());
+          } else {
+            lv_label_set_text(id(climate_outside), "");
+          }
+          lv_obj_set_style_text_color(id(climate_outside),
+            lv_color_hex(panel::col(panel::TEXT_MUTED)), LV_PART_MAIN);
+
+  - id: set_filter
+    parameters:
+      f: int
+    then:
+      - lambda: |-
+          id(g_filter) = f;
+          lv_obj_t *chips[4] = {id(filter_all), id(filter_security), id(filter_doors), id(filter_lights)};
+          for (int i = 0; i < 4; i++) {
+            bool on = i == f;
+            lv_obj_set_style_bg_opa(chips[i], on ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
+            lv_obj_set_style_bg_color(chips[i], lv_color_hex(panel::col(panel::EMBER)), LV_PART_MAIN);
+            lv_obj_set_style_border_width(chips[i], on ? 0 : 1, LV_PART_MAIN);
+            lv_obj_set_style_border_color(chips[i], lv_color_hex(panel::col(panel::BORDER_STRONG)), LV_PART_MAIN);
+            lv_obj_set_style_text_color(chips[i],
+              lv_color_hex(panel::col(on ? panel::EMBER_ON : panel::TEXT_SECONDARY)), LV_PART_MAIN);
+          }
+      - script.execute: refresh_activity
+
+  # ===========================================================================
+  # page_arm_mode
+  # ===========================================================================
+  - id: refresh_arm_mode
+    then:
+      - lambda: |-
+          // Name every zone that is not secure. If the list is empty the row is
+          // not rendered - do not render an empty reassurance.
+          std::string names[4];
+          int n = 0;
+          const char *dn[4] = {"${door1_name}", "${door2_name}", "${door3_name}", "${door4_name}"};
+          for (int i = 0; i < 4; i++)
+            if (id(g_door_state)[i] != panel::DOOR_SECURE || id(g_door_contact)[i]) names[n++] = dn[i];
+
+          // Away REFUSES rather than bypasses - the opposite of the design
+          // package's default, chosen deliberately. Away means nobody is home,
+          // so a zone nobody can check is a reason not to arm. Stay and Night
+          // still bypass and report, because you are there to deal with it.
+          id(g_away_blocked) = n > 0;
+
+          const bool blocked = id(g_away_blocked);
+          lv_obj_set_style_bg_color(id(mode2_card),
+            lv_color_hex(panel::col(blocked ? panel::CARD : panel::EMBER_TINT_BG)), LV_PART_MAIN);
+          lv_obj_set_style_border_color(id(mode2_card),
+            lv_color_hex(panel::col(blocked ? panel::HAIRLINE : panel::EMBER)), LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(mode2_badge),
+            lv_color_hex(panel::col(blocked ? panel::TEXT_DISABLED : panel::EMBER)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(mode2_icon),
+            lv_color_hex(panel::col(blocked ? panel::TEXT_DISABLED : panel::EMBER)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(mode2_name),
+            lv_color_hex(panel::col(blocked ? panel::TEXT_DISABLED : panel::TEXT_PRIMARY)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(mode2_desc),
+            lv_color_hex(panel::col(blocked ? panel::TEXT_DISABLED : panel::AWAY_DESC)), LV_PART_MAIN);
+          lv_obj_set_style_bg_color(id(mode2_pill),
+            lv_color_hex(panel::col(blocked ? panel::BTN_BG : panel::EMBER_TINT_BG)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(mode2_pill),
+            lv_color_hex(panel::col(blocked ? panel::TEXT_DISABLED : panel::AWAY_PILL_TEXT)), LV_PART_MAIN);
+          lv_label_set_text(id(mode2_pill), blocked ? "Unavailable" : "Exit delay ${exit_delay_away} s");
+
+          if (n == 0) {
+            lv_obj_add_flag(id(arm_bypass_row), LV_OBJ_FLAG_HIDDEN);
+          } else {
+            lv_obj_clear_flag(id(arm_bypass_row), LV_OBJ_FLAG_HIDDEN);
+            // Say what is blocking and what to do about it, not just that
+            // something is wrong.
+            std::string t = panel::join_names(names, n) +
+              (n == 1 ? " is not secure. Away needs it closed; Stay and Night will bypass it."
+                      : " are not secure. Away needs them closed; Stay and Night will bypass them.");
+            lv_label_set_text(id(arm_bypass_text), t.c_str());
+          }
+
+  # ===========================================================================
+  # page_arm_code
+  # ===========================================================================
+  - id: refresh_code
+    then:
+      - lambda: |-
+          lv_obj_t *dots[6] = {id(dot1), id(dot2), id(dot3), id(dot4), id(dot5), id(dot6)};
+          const int entered = (int) id(g_code).size();
+          for (int i = 0; i < 6; i++) {
+            bool filled = i < entered;
+            lv_obj_set_style_bg_opa(dots[i], filled ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
+            lv_obj_set_style_bg_color(dots[i], lv_color_hex(panel::col(panel::EMBER)), LV_PART_MAIN);
+            lv_obj_set_style_border_width(dots[i], filled ? 0 : 2, LV_PART_MAIN);
+            lv_obj_set_style_border_color(dots[i], lv_color_hex(panel::col(panel::DOT_RING)), LV_PART_MAIN);
+          }
+
+          lv_label_set_text(id(code_kicker), id(g_disarming) ? "DISARMING" : "ARMING");
+          lv_label_set_text(id(code_mode),
+            id(g_disarming) ? panel::state_word(id(g_alarm_state)) : panel::mode_name(id(g_arm_mode)));
+
+          // Keys grey out while a code is in flight, so a second press cannot
+          // start a second submission. Alarmo owns lockout after repeated bad
+          // codes; the panel has no counter of its own to show.
+          const bool locked = id(g_code_pending);
+          lv_obj_t *keys[12] = {id(key0), id(key1), id(key2), id(key3), id(key4), id(key5),
+                                id(key6), id(key7), id(key8), id(key9), id(key_clear), id(key_back)};
+          lv_obj_t *ktx[10]  = {id(key0_tx), id(key1_tx), id(key2_tx), id(key3_tx), id(key4_tx),
+                                id(key5_tx), id(key6_tx), id(key7_tx), id(key8_tx), id(key9_tx)};
+          for (int i = 0; i < 12; i++)
+            lv_obj_set_style_border_color(keys[i],
+              lv_color_hex(panel::col(panel::KEY_BORDER)), LV_PART_MAIN);
+          for (int i = 0; i < 10; i++)
+            lv_obj_set_style_text_color(ktx[i],
+              lv_color_hex(panel::col(locked ? panel::TEXT_DISABLED : panel::TEXT_PRIMARY)), LV_PART_MAIN);
+
+          // Say what is actually happening. The panel cannot know how many
+          // attempts remain - Alarmo counts those - so it reports its own
+          // state instead of inventing a number.
+          const char *line = id(g_code_pending)  ? "Checking with Home Assistant"
+                           : id(g_code_rejected) ? "Code rejected. Try again."
+                           : id(g_disarming)     ? "Enter your code to disarm"
+                                                 : "Enter your code to arm";
+          lv_label_set_text(id(code_attempts), line);
+          lv_obj_set_style_text_color(id(code_attempts),
+            lv_color_hex(panel::col(id(g_code_rejected) ? panel::RED : panel::TEXT_MUTED)),
+            LV_PART_MAIN);
+
+  # Clear all six, shake the row once, leave them empty. No colour change - the
+  # attempts line underneath carries the message.
+  - id: shake_dots
+    then:
+      - repeat:
+          count: 2
+          then:
+            - lambda: "lv_obj_set_style_translate_x(id(code_dots), 6, LV_PART_MAIN);"
+            - delay: 60ms
+            - lambda: "lv_obj_set_style_translate_x(id(code_dots), -6, LV_PART_MAIN);"
+            - delay: 60ms
+      - lambda: "lv_obj_set_style_translate_x(id(code_dots), 0, LV_PART_MAIN);"
+
+  # ===========================================================================
+  # page_countdown - exit delay, entry delay, triggered
+  # ===========================================================================
+  - id: refresh_countdown
+    then:
+      - lambda: |-
+          const int st = id(g_alarm_state);
+          if (st != panel::ST_ARMING && st != panel::ST_PENDING && st != panel::ST_TRIGGERED)
+            return;
+
+          const bool exiting = st == panel::ST_ARMING;
+          const int role = exiting ? panel::EMBER : panel::RED;
+          const lv_color_t c = lv_color_hex(panel::col(role));
+          const int secs = id(g_countdown);
+
+          lv_obj_set_style_bg_color(id(cd_bg),
+            lv_color_hex(panel::col(exiting ? panel::EXIT_GROUND : panel::RED_TINT_BG)), LV_PART_MAIN);
+          lv_obj_set_style_border_color(id(cd_ring), c, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(cd_kicker), c, LV_PART_MAIN);
+
+          if (st == panel::ST_TRIGGERED) {
+            lv_label_set_text(id(cd_kicker), "ALARM");
+            lv_obj_add_flag(id(cd_seconds), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_clear_flag(id(cd_alert), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_style_text_color(id(cd_alert), c, LV_PART_MAIN);
+            lv_label_set_text(id(cd_headline), "Alarm");
+            lv_label_set_text(id(cd_sub), (id(g_trigger_zone) + " opened while armed.").c_str());
+            lv_label_set_text(id(cd_confirm_tx), "Disarm");
+            lv_label_set_text(id(cd_confirm_icon), "\U000F0CCC");
+            lv_obj_add_flag(id(cd_cancel), LV_OBJ_FLAG_HIDDEN);
+          } else if (st == panel::ST_PENDING) {
+            lv_label_set_text(id(cd_kicker), "ENTRY DELAY");
+            lv_obj_clear_flag(id(cd_seconds), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(cd_alert), LV_OBJ_FLAG_HIDDEN);
+            lv_label_set_text(id(cd_seconds), panel::countdown(secs).c_str());
+            lv_label_set_text(id(cd_headline), "Enter your code");
+            lv_label_set_text(id(cd_sub),
+              (id(g_trigger_zone) + " opened. " + std::to_string(secs) + " seconds.").c_str());
+            lv_label_set_text(id(cd_confirm_tx), "Enter code");
+            lv_label_set_text(id(cd_confirm_icon), "\U000F0CCC");
+            lv_obj_add_flag(id(cd_cancel), LV_OBJ_FLAG_HIDDEN);
+          } else {
+            lv_label_set_text(id(cd_kicker), panel::arming_kicker(id(g_arm_mode)));
+            lv_obj_clear_flag(id(cd_seconds), LV_OBJ_FLAG_HIDDEN);
+            lv_obj_add_flag(id(cd_alert), LV_OBJ_FLAG_HIDDEN);
+            lv_label_set_text(id(cd_seconds), panel::countdown(secs).c_str());
+            lv_label_set_text(id(cd_headline), "Leave now");
+            std::string sub = std::string(panel::mode_name(id(g_arm_mode))) +
+                              " mode arms in " + std::to_string(secs) + " seconds.";
+            if (!id(g_bypass_text).empty()) sub += " " + id(g_bypass_text);
+            lv_label_set_text(id(cd_sub), sub.c_str());
+            lv_label_set_text(id(cd_confirm_tx), "Arm now");
+            lv_label_set_text(id(cd_confirm_icon), "\U000F0CC8");
+            lv_obj_clear_flag(id(cd_cancel), LV_OBJ_FLAG_HIDDEN);
+          }
+
+          lv_obj_set_style_bg_color(id(cd_confirm), c, LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(cd_confirm_tx),
+            lv_color_hex(panel::col(exiting ? panel::EMBER_ON : panel::RED_ON)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(cd_confirm_icon),
+            lv_color_hex(panel::col(exiting ? panel::EMBER_ON : panel::RED_ON)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(cd_seconds),
+            lv_color_hex(panel::col(panel::TEXT_PRIMARY)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(cd_headline),
+            lv_color_hex(panel::col(panel::TEXT_PRIMARY)), LV_PART_MAIN);
+          lv_obj_set_style_text_color(id(cd_sub),
+            lv_color_hex(panel::col(panel::EXIT_SUB_TEXT)), LV_PART_MAIN);
+
+  # ===========================================================================
+  # Actions
+  # ===========================================================================
+  # Every branch is a static action with a templated entity_id, which is the
+  # only form ESPHome will accept - the action name itself cannot be a lambda.
+  - id: door_action
+    parameters:
+      idx: int
+    then:
+      # Retry - ask Home Assistant to refresh the entity. For a sensor that is
+      # not reporting, that IS the next move, which is why the card offers it
+      # instead of the word "Unknown" on its own.
+      - if:
+          condition:
+            lambda: |-
+              int s = id(g_door_state)[idx];
+              return s == panel::DOOR_UNKNOWN || s == panel::DOOR_JAMMED;
+          then:
+            - homeassistant.action:
+                action: homeassistant.update_entity
+                data_template:
+                  entity_id: "{{ ent }}"
+                variables:
+                  ent: !lambda |-
+                    const char *ents[4] = {"${door1_entity}", "${door2_entity}", "${door3_entity}", "${door4_entity}"};
+                    return std::string(ents[idx]);
+          else:
+            - if:
+                condition:
+                  lambda: |-
+                    const char *k[4] = {"${door1_kind}", "${door2_kind}", "${door3_kind}", "${door4_kind}"};
+                    return panel::kind_id(k[idx]) == panel::KIND_LOCK;
+                then:
+                  - if:
+                      condition:
+                        lambda: "return id(g_door_state)[idx] == panel::DOOR_SECURE;"
+                      then:
+                        - homeassistant.action:
+                            action: lock.unlock
+                            data_template:
+                              entity_id: "{{ ent }}"
+                            variables:
+                              ent: !lambda |-
+                                const char *e[4] = {"${door1_entity}", "${door2_entity}", "${door3_entity}", "${door4_entity}"};
+                                return std::string(e[idx]);
+                      else:
+                        - homeassistant.action:
+                            action: lock.lock
+                            data_template:
+                              entity_id: "{{ ent }}"
+                            variables:
+                              ent: !lambda |-
+                                const char *e[4] = {"${door1_entity}", "${door2_entity}", "${door3_entity}", "${door4_entity}"};
+                                return std::string(e[idx]);
+                else:
+                  - if:
+                      condition:
+                        lambda: |-
+                          const char *k[4] = {"${door1_kind}", "${door2_kind}", "${door3_kind}", "${door4_kind}"};
+                          return panel::kind_id(k[idx]) == panel::KIND_COVER;
+                      then:
+                        - if:
+                            condition:
+                              lambda: "return id(g_door_state)[idx] == panel::DOOR_SECURE;"
+                            then:
+                              - homeassistant.action:
+                                  action: cover.open_cover
+                                  data_template:
+                                    entity_id: "{{ ent }}"
+                                  variables:
+                                    ent: !lambda |-
+                                      const char *e[4] = {"${door1_entity}", "${door2_entity}", "${door3_entity}", "${door4_entity}"};
+                                      return std::string(e[idx]);
+                            else:
+                              - homeassistant.action:
+                                  action: cover.close_cover
+                                  data_template:
+                                    entity_id: "{{ ent }}"
+                                  variables:
+                                    ent: !lambda |-
+                                      const char *e[4] = {"${door1_entity}", "${door2_entity}", "${door3_entity}", "${door4_entity}"};
+                                      return std::string(e[idx]);
+                      else:
+                        # A bare contact sensor has nothing to actuate. Refresh
+                        # it rather than leaving the button dead.
+                        - homeassistant.action:
+                            action: homeassistant.update_entity
+                            data_template:
+                              entity_id: "{{ ent }}"
+                            variables:
+                              ent: !lambda |-
+                                const char *e[4] = {"${door1_entity}", "${door2_entity}", "${door3_entity}", "${door4_entity}"};
+                                return std::string(e[idx]);
+
+  - id: lock_all
+    then:
+      - homeassistant.action:
+          action: lock.lock
+          data:
+            entity_id: "${all_locks}"
+      - script.execute:
+          id: log_event
+          text: "Lock all requested"
+          src: "Panel"
+          cat: 2
+

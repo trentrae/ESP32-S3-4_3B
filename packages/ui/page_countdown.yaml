@@ -1,0 +1,164 @@
+# =============================================================================
+# page_countdown - design/screens.md "page_exit_delay"
+#
+# NO TAB BAR AND NO HEADER. The whole 800 x 480 is one message.
+#
+# One page serves all three countdown screens, restyled by refresh_countdown:
+#   page_exit_delay   ember ring, "Leave now",      Cancel + Arm now
+#   page_entry_delay  red ring,   "Enter your code", Enter code
+#   page_triggered    red ring,   the zone named,    Disarm
+#
+# screens.md specifies the last two as variants of this layout rather than
+# separate designs, and no mockup exists for either - see
+# design/open-questions.md #10 before treating this as final.
+# =============================================================================
+
+- obj:
+    id: cd_bg
+    x: 0
+    y: 0
+    width: 800
+    height: 480
+    bg_color: c_exit_ground
+    border_width: 0
+    radius: 0
+    pad_top: 26
+    pad_bottom: 26
+    pad_left: 40
+    pad_right: 40
+    layout:
+      type: FLEX
+      pad_row: 20
+      flex_flow: COLUMN
+      flex_align_main: CENTER
+      flex_align_cross: CENTER
+    widgets:
+      - label:
+          id: cd_kicker
+          text: "ARMING AWAY"
+          text_font: f_label_13
+          text_letter_space: 3
+          text_color: c_ember
+
+      - obj:
+          id: cd_ring
+          width: 156
+          height: 156
+          radius: 78
+          bg_opa: TRANSP
+          border_color: c_ember
+          border_width: 7
+          pad_all: 0
+          widgets:
+            - label:
+                id: cd_seconds
+                text: "0"
+                text_font: f_value_66
+                text_color: c_text_primary
+                align: CENTER
+            - label:
+                id: cd_alert
+                text: "\U000F002A"
+                text_font: mdi_27
+                text_color: c_red
+                align: CENTER
+                hidden: true
+
+      - obj:
+          id: cd_text_block
+          width: 720
+          height: 62
+          bg_opa: TRANSP
+          border_width: 0
+          pad_all: 0
+          layout:
+            type: FLEX
+            pad_row: 6
+            flex_flow: COLUMN
+            flex_align_main: CENTER
+            flex_align_cross: CENTER
+          widgets:
+            - label:
+                id: cd_headline
+                text: "Leave now"
+                text_font: f_headline_25
+                text_color: c_text_primary
+            - label:
+                id: cd_sub
+                text: ""
+                text_font: f_body_15
+                text_color: c_exit_sub_text
+
+      - obj:
+          id: cd_buttons
+          width: 476
+          height: 66
+          bg_opa: TRANSP
+          border_width: 0
+          pad_all: 0
+          layout:
+            type: FLEX
+            pad_column: 16
+            flex_flow: ROW
+            flex_align_track: CENTER
+            flex_align_main: CENTER
+            flex_align_cross: CENTER
+          widgets:
+            - button:
+                id: cd_cancel
+                width: 230
+                height: 66
+                radius: 15
+                bg_color: c_exit_btn_bg
+                border_color: c_exit_btn_border
+                border_width: 1
+                pad_all: 0
+                pressed:
+                  bg_color: c_card_pressed
+                on_click:
+                  - script.execute: cancel_arming
+                widgets:
+                  - label:
+                      id: cd_cancel_tx
+                      text: "Cancel"
+                      text_font: f_title_21
+                      text_color: c_exit_btn_text
+                      align: CENTER
+            - button:
+                id: cd_confirm
+                width: 230
+                height: 66
+                radius: 15
+                bg_color: c_ember
+                border_width: 0
+                pad_all: 0
+                layout:
+                  type: FLEX
+                  pad_column: 10
+                  flex_flow: ROW
+                  flex_align_track: CENTER
+                  flex_align_main: CENTER
+                  flex_align_cross: CENTER
+                pressed:
+                  bg_color: c_card_pressed
+                on_click:
+                  # Exit delay: skip the remainder. Entry delay or triggered:
+                  # go to the keypad.
+                  - if:
+                      condition:
+                        lambda: "return id(g_alarm_state) == panel::ST_ARMING;"
+                      then:
+                        - script.execute: arm_now
+                      else:
+                        - script.execute: begin_disarm
+                widgets:
+                  - label:
+                      id: cd_confirm_icon
+                      text: "\U000F0CC8"
+                      text_font: mdi_27
+                      text_color: c_ember_on
+                  - label:
+                      id: cd_confirm_tx
+                      text: "Arm now"
+                      text_font: f_title_21
+                      text_color: c_ember_on

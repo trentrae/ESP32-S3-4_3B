@@ -1,0 +1,56 @@
+# =============================================================================
+# One activity row - design/screens.md "page_activity", 768 x 48, radius 10
+#
+# vars: n (1-5, for ids), y
+#
+# The timestamp is fixed at 68px so the dots line up into a column down the
+# page. A fault row takes the amber tint across its whole background, so a
+# problem in the log is visible while scrolling past.
+# =============================================================================
+obj:
+  id: log${n}_row
+  x: 16
+  y: ${y}
+  width: 768
+  height: 48
+  bg_color: c_card
+  border_color: c_row_border
+  border_width: 1
+  radius: 10
+  pad_top: 0
+  pad_bottom: 0
+  pad_left: 15
+  pad_right: 15
+  layout:
+    type: FLEX
+    pad_column: 14
+    flex_flow: ROW
+    flex_align_track: CENTER
+    flex_align_cross: CENTER
+  widgets:
+    - label:
+        id: log${n}_time
+        text: ""
+        text_font: f_meta_13
+        text_color: c_text_muted
+        width: 68
+    - obj:
+        id: log${n}_dot
+        width: 8
+        height: 8
+        radius: 4
+        bg_color: c_neutral_dot
+        border_width: 0
+        pad_all: 0
+    - label:
+        id: log${n}_text
+        text: ""
+        text_font: f_body_15
+        text_color: c_text_primary
+        flex_grow: 1
+        long_mode: DOT
+    - label:
+        id: log${n}_src
+        text: ""
+        text_font: f_body_15
+        text_color: c_text_muted

@@ -1,0 +1,286 @@
+# =============================================================================
+# lights.yaml - twelve lights, two kinds
+#
+# design/open-questions.md #2 and #3, both answered by the real house:
+#   six dimmable light.* entities  -> card with a brightness track
+#   six on/off  switch.* entities  -> card with a toggle and no track
+#
+# Twelve does not fit the mockups' 3 x 2 grid, so page_lights scrolls - which
+# is what open-questions.md #2 says seven or more needs.
+#
+# Slots 1-6 are dimmable, 7-12 are switches. refresh_lights relies on that
+# split, so do not interleave them.
+# =============================================================================
+
+globals:
+  - id: g_light_on
+    type: bool[12]
+    restore_value: false
+    initial_value: "{false, false, false, false, false, false, false, false, false, false, false, false}"
+  - id: g_light_bri
+    type: int[12]                        # percent; always 0 for the switches
+    restore_value: false
+    initial_value: "{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}"
+
+  # Bit i set = light i is swept by "All off". Kept in flash so the choice
+  # survives a reboot, and as a bitmask rather than an array because that is
+  # what ESPHome can reliably restore.
+  #
+  # Defaults to all twelve. Unpin the ones you want left alone on the panel -
+  # exterior lighting usually.
+  - id: g_sweep_mask
+    type: uint16_t
+    restore_value: true
+    initial_value: "0x0FFF"
+
+  # While true, tapping a card changes whether "All off" sweeps it instead of
+  # toggling the light.
+  - id: g_lights_edit
+    type: bool
+    restore_value: false
+    initial_value: "false"
+
+binary_sensor:
+  - platform: homeassistant
+    id: light1_on
+    entity_id: ${light1_entity}
+    internal: true
+    on_state:
+      - lambda: "id(g_light_on)[0] = x;"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light2_on
+    entity_id: ${light2_entity}
+    internal: true
+    on_state:
+      - lambda: "id(g_light_on)[1] = x;"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light3_on
+    entity_id: ${light3_entity}
+    internal: true
+    on_state:
+      - lambda: "id(g_light_on)[2] = x;"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light4_on
+    entity_id: ${light4_entity}
+    internal: true
+    on_state:
+      - lambda: "id(g_light_on)[3] = x;"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light5_on
+    entity_id: ${light5_entity}
+    internal: true
+    on_state:
+      - lambda: "id(g_light_on)[4] = x;"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light6_on
+    entity_id: ${light6_entity}
+    internal: true
+    on_state:
+      - lambda: "id(g_light_on)[5] = x;"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light7_on
+    entity_id: ${light7_entity}
+    internal: true
+    on_state:
+      - lambda: "id(g_light_on)[6] = x;"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light8_on
+    entity_id: ${light8_entity}
+    internal: true
+    on_state:
+      - lambda: "id(g_light_on)[7] = x;"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light9_on
+    entity_id: ${light9_entity}
+    internal: true
+    on_state:
+      - lambda: "id(g_light_on)[8] = x;"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light10_on
+    entity_id: ${light10_entity}
+    internal: true
+    on_state:
+      - lambda: "id(g_light_on)[9] = x;"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light11_on
+    entity_id: ${light11_entity}
+    internal: true
+    on_state:
+      - lambda: "id(g_light_on)[10] = x;"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light12_on
+    entity_id: ${light12_entity}
+    internal: true
+    on_state:
+      - lambda: "id(g_light_on)[11] = x;"
+      - script.execute: refresh_lights
+
+sensor:
+  # Brightness only exists on the six dimmable ones.
+  - platform: homeassistant
+    id: light1_bri
+    entity_id: ${light1_entity}
+    attribute: brightness
+    internal: true
+    on_value:
+      - lambda: "id(g_light_bri)[0] = panel::bri_pct(x);"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light2_bri
+    entity_id: ${light2_entity}
+    attribute: brightness
+    internal: true
+    on_value:
+      - lambda: "id(g_light_bri)[1] = panel::bri_pct(x);"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light3_bri
+    entity_id: ${light3_entity}
+    attribute: brightness
+    internal: true
+    on_value:
+      - lambda: "id(g_light_bri)[2] = panel::bri_pct(x);"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light4_bri
+    entity_id: ${light4_entity}
+    attribute: brightness
+    internal: true
+    on_value:
+      - lambda: "id(g_light_bri)[3] = panel::bri_pct(x);"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light5_bri
+    entity_id: ${light5_entity}
+    attribute: brightness
+    internal: true
+    on_value:
+      - lambda: "id(g_light_bri)[4] = panel::bri_pct(x);"
+      - script.execute: refresh_lights
+
+  - platform: homeassistant
+    id: light6_bri
+    entity_id: ${light6_entity}
+    attribute: brightness
+    internal: true
+    on_value:
+      - lambda: "id(g_light_bri)[5] = panel::bri_pct(x);"
+      - script.execute: refresh_lights
+
+script:
+  # ---------------------------------------------------------------------------
+  # "All off" and the lights it skips
+  #
+  # Which lights get swept is a runtime setting, not a compile-time list, so
+  # changing it does not mean reflashing. The mask lives in flash and survives
+  # a reboot.
+  #
+  # A pin on a card means "All off leaves this one alone" - exterior and
+  # security lighting mostly. That marker matters as much as the behaviour: a
+  # button labelled "All off" that silently spares three lights is worse than
+  # one that shows you which three.
+  #
+  # Long-press "All off" to change them; see toggle_lights_edit below.
+  # ---------------------------------------------------------------------------
+  - id: toggle_sweep
+    parameters:
+      idx: int
+    then:
+      - lambda: "id(g_sweep_mask) ^= (1 << idx);"
+      - script.execute: refresh_lights
+
+  - id: toggle_lights_edit
+    then:
+      - lambda: "id(g_lights_edit) = !id(g_lights_edit);"
+      - script.execute: refresh_lights
+
+  # Two calls, because light.turn_off will not act on a switch entity. Each
+  # list is built from the mask, and an empty one is skipped rather than sent
+  # to Home Assistant as a blank entity_id.
+  - id: all_lights_off
+    then:
+      # While editing, the same button reads "Done" - pressing it leaves the
+      # picker rather than sweeping the house.
+      - if:
+          condition:
+            lambda: "return id(g_lights_edit);"
+          then:
+            - script.execute: toggle_lights_edit
+          else:
+            - script.execute: do_all_lights_off
+
+  - id: do_all_lights_off
+    then:
+      - if:
+          condition:
+            lambda: "return (id(g_sweep_mask) & 0x003F) != 0;"
+          then:
+            - homeassistant.action:
+                action: light.turn_off
+                data_template:
+                  entity_id: "{{ e }}"
+                variables:
+                  e: !lambda |-
+                    const char *ents[6] = {"${light1_entity}", "${light2_entity}", "${light3_entity}",
+                                           "${light4_entity}", "${light5_entity}", "${light6_entity}"};
+                    std::string out;
+                    for (int i = 0; i < 6; i++)
+                      if (id(g_sweep_mask) & (1 << i)) {
+                        if (!out.empty()) out += ",";
+                        out += ents[i];
+                      }
+                    return out;
+      - if:
+          condition:
+            lambda: "return (id(g_sweep_mask) & 0x0FC0) != 0;"
+          then:
+            - homeassistant.action:
+                action: switch.turn_off
+                data_template:
+                  entity_id: "{{ e }}"
+                variables:
+                  e: !lambda |-
+                    const char *ents[6] = {"${light7_entity}", "${light8_entity}", "${light9_entity}",
+                                           "${light10_entity}", "${light11_entity}", "${light12_entity}"};
+                    std::string out;
+                    for (int i = 0; i < 6; i++)
+                      if (id(g_sweep_mask) & (1 << (i + 6))) {
+                        if (!out.empty()) out += ",";
+                        out += ents[i];
+                      }
+                    return out;
+      - script.execute:
+          id: log_event
+          text: !lambda |-
+            int n = 0;
+            for (int i = 0; i < 12; i++) if (!(id(g_sweep_mask) & (1 << i))) n++;
+            return n == 0 ? std::string("All lights off")
+                          : "Lights off, " + std::to_string(n) + " kept on";
+          src: "Panel"
+          cat: 3

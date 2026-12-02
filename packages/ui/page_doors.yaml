@@ -1,0 +1,59 @@
+# =============================================================================
+# page_doors - design/screens.md "page_doors"
+#
+# Header row 40px, then a 2 x 2 grid of 376 x 124 cards, 16 column / 12 row.
+# =============================================================================
+
+- !include { file: _ground.yaml, vars: { n: "doors" } }
+
+- obj:
+    id: doors_header
+    x: 16
+    y: 66
+    width: 768
+    height: 44
+    bg_opa: TRANSP
+    border_width: 0
+    pad_all: 0
+    layout:
+      type: FLEX
+      pad_column: 12
+      flex_flow: ROW
+      flex_align_track: CENTER
+      flex_align_cross: CENTER
+    widgets:
+      - label:
+          id: doors_title
+          text: "Doors & Locks"
+          text_font: f_title_21
+          text_color: c_text_primary
+          flex_grow: 1
+      - label:
+          id: doors_summary
+          text: ""
+          text_font: f_body_15
+          text_color: c_text_muted
+      - label:
+          id: doors_lock_all
+          text: "Lock all"
+          text_font: f_body_15
+          text_color: c_text_primary
+          bg_color: c_btn_bg
+          bg_opa: COVER
+          border_color: c_border_strong
+          border_width: 1
+          radius: 11
+          pad_top: 12
+          pad_bottom: 12
+          pad_left: 18
+          pad_right: 18
+          clickable: true
+          pressed:
+            bg_color: c_card_pressed
+          on_click:
+            - script.execute: lock_all
+
+- !include { file: _door_card.yaml, vars: { n: "1", idx: "0", x: "16",  y: "118", name: "${door1_name}" } }
+- !include { file: _door_card.yaml, vars: { n: "2", idx: "1", x: "408", y: "118", name: "${door2_name}" } }
+- !include { file: _door_card.yaml, vars: { n: "3", idx: "2", x: "16",  y: "254", name: "${door3_name}" } }
+- !include { file: _door_card.yaml, vars: { n: "4", idx: "3", x: "408", y: "254", name: "${door4_name}" } }

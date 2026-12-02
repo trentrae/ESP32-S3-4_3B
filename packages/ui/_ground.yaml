@@ -1,0 +1,19 @@
+# =============================================================================
+# The ground plane for one page.
+#
+# vars: n (page suffix, for the id)
+#
+# Declared first so it draws underneath everything else, and not clickable so
+# touches fall through to whatever sits on top. Exists as a real widget purely
+# so the theme scripts have one id per page to repaint.
+# =============================================================================
+obj:
+  id: bg_${n}
+  x: 0
+  y: 0
+  width: 800
+  height: 480
+  bg_color: c_ground
+  border_width: 0
+  radius: 0
+  pad_all: 0

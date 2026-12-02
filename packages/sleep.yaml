@@ -1,0 +1,125 @@
+# =============================================================================
+# sleep.yaml - idle sleep, presence wake, tap to wake
+#
+# design/open-questions.md #9, which the design package explicitly left undrawn:
+#   "Does the panel dim, sleep, or stay lit? ... a true sleep/wake state is not
+#    drawn and probably should be."
+#
+# This is that state. Two rules shape it:
+#
+# 1. THE WAKE TAP MUST NOT PRESS ANYTHING. If the panel simply went dark with
+#    page_home still live underneath, the first tap would land on whatever was
+#    under the finger - plausibly ARM SYSTEM, or a light. So sleeping shows a
+#    dedicated blank page whose only job is to absorb that tap. This holds even
+#    if the backlight cannot be switched, which is why the page exists rather
+#    than relying on the backlight alone.
+#
+# 2. IT NEVER SLEEPS THROUGH SOMETHING THAT MATTERS. Not during the arming
+#    task, not while a countdown runs, not while the alarm is triggered.
+#    design/flows.md: "Alarm pre-empts everything."
+# =============================================================================
+
+globals:
+  - id: g_idle_secs
+    type: int
+    restore_value: false
+    initial_value: "0"
+  - id: g_asleep
+    type: bool
+    restore_value: false
+    initial_value: "false"
+
+binary_sensor:
+  # Presence. Any Home Assistant motion/occupancy sensor near the panel; the
+  # panel does not care which kind. If you have none, leave the placeholder -
+  # it simply never reports, and tap-to-wake still works.
+  - platform: homeassistant
+    id: panel_presence
+    entity_id: ${presence_entity}
+    internal: true
+    on_press:
+      - script.execute: wake_panel
+
+script:
+  - id: wake_panel
+    then:
+      - lambda: "id(g_idle_secs) = 0;"
+      - if:
+          condition:
+            lambda: "return id(g_asleep);"
+          then:
+            - lambda: "id(g_asleep) = false;"
+            - script.execute: backlight_on
+            # Idle returns home, so waking does too - you should never come
+            # back to a screen you did not leave open.
+            - script.execute: nav_home
+
+  - id: go_to_sleep
+    then:
+      - if:
+          condition:
+            lambda: |-
+              // Never mid-task, never mid-countdown, never while triggered.
+              if (id(g_in_task) || id(g_asleep))
+                return false;
+              const int st = id(g_alarm_state);
+              return st != panel::ST_ARMING && st != panel::ST_PENDING &&
+                     st != panel::ST_TRIGGERED;
+          then:
+            - lambda: "id(g_asleep) = true;"
+            - lvgl.widget.update: { id: hdr, hidden: true }
+            - lvgl.widget.update: { id: tabbar, hidden: true }
+            - lvgl.page.show: page_sleep
+            - script.execute: backlight_off
+
+  # One second of idle. Driven from the same 1s interval as the alarm, so there
+  # is only one clock on this panel.
+  - id: sleep_tick
+    then:
+      - lambda: |-
+          if (${sleep_after} <= 0) return;
+          if (id(g_asleep) || id(g_in_task)) return;
+          id(g_idle_secs)++;
+      - if:
+          condition:
+            lambda: "return ${sleep_after} > 0 && id(g_idle_secs) >= ${sleep_after};"
+          then:
+            - script.execute: go_to_sleep
+
+  # ---------------------------------------------------------------------------
+  # Backlight
+  #
+  # The 4.3B's panel-enable line hangs off the CH422G expander, and the display
+  # driver raises it once at setup and never touches it again - there is no
+  # runtime brightness API. Driving the same expander pin from here is what
+  # gives us a real dark screen rather than a black page that still glows.
+  #
+  # If your board blanks oddly or will not come back, set sleep_backlight to
+  # "false" in substitutions.yaml: the sleep page alone still works, it is just
+  # a lit black screen instead of a dark one.
+  # ---------------------------------------------------------------------------
+  - id: backlight_off
+    then:
+      - if:
+          condition:
+            lambda: "return ${sleep_backlight};"
+          then:
+            - switch.turn_off: panel_backlight
+
+  - id: backlight_on
+    then:
+      - switch.turn_on: panel_backlight
+
+switch:
+  - platform: gpio
+    id: panel_backlight
+    pin:
+      ch422g: io_expander
+      number: 2
+    restore_mode: ALWAYS_ON
+    internal: true
+
+interval:
+  - interval: 1s
+    then:
+      - script.execute: sleep_tick

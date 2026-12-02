@@ -1,0 +1,87 @@
+# =============================================================================
+# One arming mode card - design/screens.md "page_arm_mode", 244 x 296, radius 18
+#
+# vars: n, x, name, desc, pill, icon, mode, pad, bw,
+#       bg, border, badge_bg, badge_fg, desc_color, pill_bg, pill_fg
+#
+# Away carries a 2px ember border, so its padding drops to 17 to keep the inner
+# box identical to the other two.
+# =============================================================================
+obj:
+  id: mode${n}_card
+  x: ${x}
+  y: 126
+  width: 244
+  height: 296
+  bg_color: ${bg}
+  border_color: ${border}
+  border_width: ${bw}
+  radius: 18
+  pad_all: ${pad}
+  clickable: true
+  pressed:
+    bg_color: c_card_pressed
+  on_click:
+    - script.execute:
+        id: choose_mode
+        mode: ${mode}
+  layout:
+    type: FLEX
+    pad_row: 0
+    flex_flow: COLUMN
+    flex_align_cross: START
+  widgets:
+    - obj:
+        id: mode${n}_badge
+        width: 52
+        height: 52
+        radius: 15
+        bg_color: ${badge_bg}
+        bg_opa: 16%
+        border_width: 0
+        pad_all: 0
+        widgets:
+          - label:
+              id: mode${n}_icon
+              text: "${icon}"
+              text_font: mdi_27
+              text_color: ${badge_fg}
+              align: CENTER
+    - label:
+        id: mode${n}_name
+        text: "${name}"
+        text_font: f_headline_25
+        text_color: c_text_primary
+        margin_top: 14
+    # Say what is armed and what is not.
+    - label:
+        id: mode${n}_desc
+        text: "${desc}"
+        text_font: f_body_15
+        text_color: ${desc_color}
+        width: 206
+        height: 88
+        margin_top: 8
+        text_line_space: 7
+        long_mode: WRAP
+    - obj:
+        id: mode${n}_spacer
+        width: 206
+        height: 0
+        flex_grow: 1
+        bg_opa: TRANSP
+        border_width: 0
+        pad_all: 0
+    - label:
+        id: mode${n}_pill
+        text: "${pill}"
+        text_font: f_meta_13
+        text_color: ${pill_fg}
+        bg_color: ${pill_bg}
+        bg_opa: COVER
+        border_width: 0
+        radius: 999
+        pad_top: 6
+        pad_bottom: 6
+        pad_left: 12
+        pad_right: 12

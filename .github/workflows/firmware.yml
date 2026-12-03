@@ -101,8 +101,8 @@ jobs:
           cp installer/index.html site/index.html
           for board in 4.3b 7b; do
             case $board in
-              4.3b) label='4.3" (800 x 480)';;
-              7b) label='7" (1024 x 600)';;
+              4.3b) label='4.3-inch (800 x 480)';;
+              7b) label='7-inch (1024 x 600)';;
             esac
             cat > site/manifest-$board.json <<EOF
           {
@@ -120,6 +120,8 @@ jobs:
           EOF
           done
           sed -i "s/__VERSION__/$VERSION/" site/index.html
+          # ESP Web Tools fails silently on a bad manifest; fail the build instead.
+          for m in site/manifest-*.json; do python3 -m json.tool "$m" > /dev/null; done
           ls -la site
 
       - uses: actions/upload-pages-artifact@v3

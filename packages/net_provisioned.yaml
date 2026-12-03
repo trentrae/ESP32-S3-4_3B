@@ -1,0 +1,32 @@
+# =============================================================================
+# packages/net_provisioned.yaml - network for the prebuilt firmware
+#
+# The same binary goes to every property, so it carries no credentials:
+#
+#   Wi-Fi       entered in the web installer right after flashing (Improv
+#               over USB serial), or on the panel's own setup hotspot.
+#   API key     none at build time. Home Assistant generates one and sets it
+#               the first time it connects (ESPHome 2026.x provisioning), and
+#               from then on that key also authenticates OTA updates.
+#
+# A panel only accepts provisioning for a while after it boots - see
+# `provisioning:` below. Miss the window and a power cycle opens it again.
+# =============================================================================
+
+wifi:
+  reboot_timeout: 0s
+  # Setup hotspot for when the installer's Wi-Fi step was skipped. Open, and
+  # only up until the panel has joined a network or the window closes.
+  ap:
+    ssid: "${device_name}"
+
+improv_serial:
+
+api:
+  encryption: {}
+
+ota:
+  - platform: esphome
+
+provisioning:
+  timeout: 15min

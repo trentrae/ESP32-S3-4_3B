@@ -27,7 +27,7 @@ python tools/check-palette.py    # the palette agrees in all three places
 `esphome config` catches structural mistakes in seconds. `check-palette.py`
 guards the one piece of duplication the design forces: the night palette exists
 both as ESPHome `color:` ids in `packages/theme.yaml` (build time) and in the
-tables in `include/panel.h` (runtime). If those drift, a widget changes colour
+tables in `components/property_panel/panel.h` (runtime). If those drift, a widget changes colour
 the first time anything touches it, which is miserable to find by eye.
 
 Neither will catch a widget that is 12 px off. For that, put the mockup and the
@@ -40,14 +40,19 @@ it is tappable.
 
 ## Adding an entity
 
-Everything about a house lives in `properties/<house>.yaml`; everything about
-a board in `boards/`. If a change needs a number edited inside `packages/`,
-that number probably belongs in one of those instead.
+Entities are chosen in Home Assistant, in the Property Panel integration -
+there is nothing to add in YAML for a new house. If a property needs a value
+the panel does not have yet, it goes in four places: a field in
+`panel::Config` (`components/property_panel/panel.h`), a variable on
+`pp_config` (`packages/link.yaml`), the payload in
+`custom_components/property_panel/mapping.py`, and a form field in
+`config_flow.py` - and a line in `docs/PROTOCOL.md`.
 
 The slot counts - four doors, twelve lights, three climate zones - are fixed
-because the mockups are. Fewer is free: point the spare slots at
-`none.unused`. More means a new card in the page file, a new slot in the
-globals and loops that own it, and a re-run of `tools/scale_ui.py`.
+because the mockups are. Fewer is free: the integration leaves them empty and
+the panel hides them. More means a new card in the page file, a new slot in
+the globals, loops and `Config`, the integration's limits, and a re-run of
+`tools/scale_ui.py`.
 
 ## Commits
 

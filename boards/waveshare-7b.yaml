@@ -189,7 +189,7 @@ script:
     then:
       - if:
           condition:
-            lambda: "return ${sleep_backlight};"
+            lambda: "return id(g_cfg).sleep_backlight;"
           then:
             - light.turn_off: backlight
 

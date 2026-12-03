@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.2.0 — Configured from Home Assistant
+
+- **One firmware for every property.** Nothing about a house is compiled in
+  any more. The new **Property Panel** integration
+  (`custom_components/property_panel/`, installable from HACS) picks the
+  alarm, doors, lights, thermostats and sensors with Home Assistant's entity
+  pickers and pushes them to the panel; Configure changes them live.
+- **Prebuilt firmware and a web installer.** `property-panel-4.3b.yaml` and
+  `property-panel-7b.yaml` ship with no Wi-Fi or key: Wi-Fi comes from the
+  installer (Improv) or a setup hotspot, and Home Assistant provisions the
+  encryption key when the panel is added. `.github/workflows/firmware.yml`
+  builds both and publishes `installer/` to GitHub Pages.
+- **Device Builder adoption.** Prebuilt panels can be adopted, so firmware
+  updates go over Wi-Fi from Home Assistant.
+- The panel talks to Home Assistant through device actions in and one
+  `esphome.property_panel` event out (`docs/PROTOCOL.md`). Events need no
+  "allow actions" switch. The panel stores its last configuration in flash.
+- `panel.h` moved to `components/property_panel/` as an external component.
+- Removed: `properties/`, every per-house substitution, all `homeassistant`
+  platform sensors in the firmware.
+
 ## 2.1.0 — Several houses, two boards
 
 - **7" support.** `boards/waveshare-7b.yaml` runs the panel on the Waveshare

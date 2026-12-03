@@ -40,17 +40,21 @@ script:
                   want = true;
                 } else if (id(g_theme_override) == 2) {
                   want = false;
-                } else if (id(ambient_light).has_state()) {
-                  float lx = id(ambient_light).state;
-                  if (lx >= ${theme_day_above_lx}) want = true;
-                  else if (lx <= ${theme_night_below_lx}) want = false;
+                } else if (panel::has_value(id(g_lux))) {
+                  // Lux from whatever source the integration was given; with
+                  // none, the theme stays where it is (night at boot).
+                  const float lx = id(g_lux);
+                  if (lx >= id(g_cfg).lux_day) want = true;
+                  else if (lx <= id(g_cfg).lux_night) want = false;
                 }
                 id(g_theme_pending) = want;
             - if:
                 condition:
                   lambda: "return id(g_theme_pending) != id(g_theme_day);"
                 then:
-                  - delay: ${theme_debounce}
+                  # Two thresholds and this debounce, so headlights across a
+                  # window do not flip the theme.
+                  - delay: 30s
                   - script.execute: apply_theme
 
   # A manual pick persists until it is changed back - never until the next

@@ -132,11 +132,11 @@ ones), that is a design question, not a scaling one: draw it, then give
 ### 9. Unused slots disappear
 
 The mockups draw four doors, a fixed light grid, three climate zones and a
-propane tile. Houses have other numbers (`open-questions.md` #1, #2). Pointing
-a slot at `none.unused` (see `properties/_template.yaml`) hides it at boot:
-flex containers close up, door cards move into the first grid cells, a house
-with no zones loses the CLIMATE tab, and with no tank the other two Home tiles
-grow into the propane tile's space.
+propane tile. Houses have other numbers (`open-questions.md` #1, #2). A slot
+the Property Panel integration leaves empty is hidden: flex containers close
+up, door cards move into the first grid cells, a house with no zones loses
+the CLIMATE tab, and with no propane sensor the other two Home tiles grow into
+its space. It happens again whenever a new configuration arrives.
 
 None of those reduced layouts is drawn. A two-door Doors page leaves the
 bottom row empty rather than growing the cards, which is the conservative

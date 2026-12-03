@@ -29,16 +29,9 @@ globals:
     restore_value: false
     initial_value: "false"
 
-binary_sensor:
-  # Presence. Any Home Assistant motion/occupancy sensor near the panel; the
-  # panel does not care which kind. If you have none, leave the placeholder -
-  # it simply never reports, and tap-to-wake still works.
-  - platform: homeassistant
-    id: panel_presence
-    entity_id: ${presence_entity}
-    internal: true
-    on_press:
-      - script.execute: wake_panel
+# Presence: the integration calls pp_wake when the motion or occupancy sensor
+# it was given turns on (packages/link.yaml). With none, tap-to-wake still
+# works.
 
 script:
   - id: wake_panel
@@ -77,12 +70,12 @@ script:
   - id: sleep_tick
     then:
       - lambda: |-
-          if (${sleep_after} <= 0) return;
+          if (id(g_cfg).sleep_after == 0) return;
           if (id(g_asleep) || id(g_in_task)) return;
           id(g_idle_secs)++;
       - if:
           condition:
-            lambda: "return ${sleep_after} > 0 && id(g_idle_secs) >= ${sleep_after};"
+            lambda: "return id(g_cfg).sleep_after > 0 && id(g_idle_secs) >= id(g_cfg).sleep_after;"
           then:
             - script.execute: go_to_sleep
 

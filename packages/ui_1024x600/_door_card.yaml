@@ -6,7 +6,7 @@
 # =============================================================================
 # One door card - design/screens.md "page_doors", 376 x 124, radius 15
 #
-# vars: n (1-4, for ids), idx (0-3, the globals array index), x, y, name
+# vars: n (1-4, for ids), idx (0-3, the globals array index), x, y
 #
 # Built once, placed four times. Four faces (secure / open / unknown / jammed)
 # are applied at runtime by refresh_doors, which maps (state, stale) to a tint
@@ -57,7 +57,7 @@ obj:
               text_color: c_amber
           - label:
               id: door${n}_name
-              text: "${name}"
+              text: ""                     # set from the configuration
               text_font: f_row
               text_color: c_text_primary
               flex_grow: 1

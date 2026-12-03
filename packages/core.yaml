@@ -1,31 +1,42 @@
 # =============================================================================
 # packages/core.yaml - the panel itself, independent of house and hardware
 #
-# A device file at the repo root (elk-ridge.yaml, emeraldtide.yaml, ...) is a
-# property + a board + this. Nothing in here names a house or a pin:
+# A device file at the repo root is a board + this + one network flavour:
 #
-#   properties/<house>.yaml   who it is and what it talks to
-#   boards/<board>.yaml       what it runs on, and which build of the screens
-#   packages/core.yaml        everything else - this file
+#   boards/<board>.yaml           what it runs on, and which build of the screens
+#   packages/core.yaml            everything else - this file
+#   packages/net_provisioned.yaml prebuilt firmware: Wi-Fi from the installer,
+#                                 encryption key set by Home Assistant
+#   packages/net_secrets.yaml     your own build: Wi-Fi and key from secrets.yaml
+#
+# Nothing here names a house, an entity or a pin. Which doors and lights a
+# panel shows is sent by the Property Panel integration in Home Assistant
+# (custom_components/property_panel/, docs/PROTOCOL.md).
 #
 # Docs:    README.md, then CLAUDE.md, then design/screens.md
 # Design:  open mockups/index.html - the mockups are the layout source of truth
 # =============================================================================
 
+substitutions:
+  # Reported to Home Assistant as the project version, and in the hello
+  # event. Bump with each release; the integration and firmware ship together.
+  panel_version: "2.2.0"
+
 esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}
-  # Formatting and colour-role helpers shared by every lambda. ESPHome
-  # resolves this against the device file's folder (the repo root), not this
-  # one - which is why device files live at the root.
-  includes:
-    - include/panel.h
+  # Home Assistant shows this as the device's manufacturer and model, which is
+  # how the integration's setup form finds panels to offer.
+  project:
+    name: trentrae.property_panel
+    version: ${panel_version}
   on_boot:
     # -100: after every component is set up, so the widgets exist.
     priority: -100
     then:
-      # Hide the slots this property does not have before anything paints.
-      - script.execute: layout_slots
+      # Draw the last configuration Home Assistant sent (restored from flash)
+      # before anything paints, so the right cards are there from the start.
+      - script.execute: apply_config
       - script.execute: apply_theme
       - script.execute: nav_home
       - script.execute:
@@ -34,10 +45,15 @@ esphome:
           src: "System"
           cat: 4
 
+# panel.h, delivered as an external component - see
+# components/property_panel/__init__.py for why not `includes:`.
+property_panel:
+
 # Paths here are relative to this file. The screens (ui.yaml or its scaled
 # twin) are pulled in by the board, because their coordinates belong to it.
 packages:
   theme:        !include theme.yaml
+  link:         !include link.yaml
   sensors:      !include sensors.yaml
   sleep:        !include sleep.yaml
   alarm:        !include alarm.yaml
@@ -46,45 +62,10 @@ packages:
   ui_scripts:   !include ui_scripts.yaml
   theme_switch: !include theme_switch.yaml
 
-wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_password
-  # The panel must keep working with the network down, so a dropped connection
-  # is a degraded state, not a reboot.
-  reboot_timeout: 0s
-  ap:
-    # device_name, not friendly_name: an AP SSID tops out at 32 characters.
-    ssid: "${device_name}"
-    password: !secret fallback_password
-
 captive_portal:
-
-api:
-  encryption:
-    key: !secret api_encryption_key
-  on_client_connected:
-    - lambda: "id(g_api_down_since) = 0;"
-    - script.execute: refresh_header
-  on_client_disconnected:
-    - lambda: "id(g_api_down_since) = millis();"
-    - script.execute: refresh_header
-
-ota:
-  - platform: esphome
-    # The API encryption key already authenticates anyone who holds it, so
-    # reusing it here is both safer and cheaper than a separate OTA password.
-    encryption:
-      key: !secret api_encryption_key
 
 logger:
   level: INFO
   # The LVGL lambdas are chatty at DEBUG and the countdown is 1Hz.
   logs:
     lvgl: WARN
-
-web_server:
-  port: 80
-  # Its /update endpoint is plaintext and accepts the same image the encrypted
-  # OTA above does, which on a panel that unlocks doors is not a trade worth
-  # making for convenience. Diagnostics only.
-  ota: false

@@ -9,7 +9,7 @@
 #
 # ESPHome `color:` ids are compile-time constants, so only the NIGHT palette
 # lives here - it is what every widget is BUILT with. The runtime half (both
-# palettes, indexed by role) lives in include/panel.h as panel::col(), which is
+# palettes, indexed by role) lives in components/property_panel/panel.h as panel::col(), which is
 # what every colour decision after boot goes through. Keep the two in step.
 # =============================================================================
 

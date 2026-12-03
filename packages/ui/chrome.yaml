@@ -42,7 +42,7 @@
           x: 18
       - label:
           id: hdr_name
-          text: "${property_name}"
+          text: ""                     # set from the configuration
           text_font: f_label
           text_letter_space: 2
           text_color: c_text_secondary

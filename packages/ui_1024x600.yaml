@@ -96,7 +96,8 @@ lvgl:
   # design/flows.md: after 60s with no touch, return to Home - but never at
   # task level. Someone standing at the keypad has not finished.
   on_idle:
-    timeout: ${idle_return_home}s
+    # Milliseconds, from the configuration Home Assistant sent.
+    timeout: !lambda "return (uint32_t) id(g_cfg).idle_return * 1000u;"
     then:
       - if:
           condition:

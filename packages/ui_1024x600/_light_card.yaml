@@ -6,7 +6,7 @@
 # =============================================================================
 # One DIMMABLE light card - 246 x 124, radius 15
 #
-# vars: n (1-6, for ids), name, entity, idx (0-11, the sweep-mask bit), icon
+# vars: n (1-6, for ids), idx (0-5, the slot), icon
 #
 # No x/y: page_lights lays these out with a wrapping flex so the grid can
 # scroll. Slots 1-6 only - 7-12 are switches and use _switch_card.yaml.
@@ -44,10 +44,11 @@ obj:
               id: toggle_sweep
               idx: ${idx}
         else:
-          - homeassistant.action:
-              action: light.toggle
-              data:
-                entity_id: ${entity}
+          - script.execute:
+              id: send_slot
+              action: light_toggle
+              idx: ${idx}
+              value: ""
   layout:
     type: FLEX
     pad_row: 0
@@ -78,7 +79,7 @@ obj:
               text_color: c_text_disabled
           - label:
               id: light${n}_name
-              text: "${name}"
+              text: ""                     # set from the configuration
               text_font: f_row
               text_color: c_light_off_name
               flex_grow: 1
@@ -162,11 +163,8 @@ obj:
           bg_opa: TRANSP
           pad_all: 0
         on_release:
-          - homeassistant.action:
-              action: light.turn_on
-              data:
-                entity_id: ${entity}
-              data_template:
-                brightness_pct: "{{ pct }}"
-              variables:
-                pct: !lambda "return (int) lv_slider_get_value(id(light${n}_track));"
+          - script.execute:
+              id: send_slot
+              action: light_level
+              idx: ${idx}
+              value: !lambda "return std::to_string((int) lv_slider_get_value(id(light${n}_track)));"

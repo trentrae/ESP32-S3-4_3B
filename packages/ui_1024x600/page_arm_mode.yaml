@@ -65,7 +65,7 @@
       mode: "0"
       name: "Stay"
       desc: "Doors and windows armed. Motion sensors stay off so you can move around."
-      pill: "Exit delay ${exit_delay_stay} s"
+      pill: ""                         # set from the configuration
       icon: "\U000F0CCB"
       pad: "23"
       bw: "1"
@@ -85,7 +85,7 @@
       mode: "1"
       name: "Away"
       desc: "Everything armed - motion, doors, windows and the garage."
-      pill: "Exit delay ${exit_delay_away} s"
+      pill: ""                         # set from the configuration
       icon: "\U000F0CC8"
       pad: "21"
       bw: "2"

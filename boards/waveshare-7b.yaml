@@ -15,6 +15,10 @@
 #   - The CH32V003 I/O expander driver is in ESPHome core now (2026.x), so
 #     the old `external_components: github://pr#10071` is gone.
 #
+# And two found on hardware with this build: the logger is on UART0 (the
+# USB-C port is a CH343, not the S3's own USB), and the touchscreen has no
+# reset pin. Both are explained where they are set.
+#
 # Unlike the 4.3B, the 7B's backlight is a real PWM channel on the expander,
 # so the day and night levels from design/tokens.json are honoured here.
 # =============================================================================
@@ -84,11 +88,19 @@ psram:
   mode: octal
   speed: 80MHz
 
+# The 7B's USB-C goes to a CH343 USB-to-serial chip on UART0, not to the S3's
+# own USB. ESPHome defaults an S3 to its own USB, so without this the logs
+# and Improv (which shares the logger's port, and is how the web installer
+# asks for Wi-Fi) are on a port nobody can plug into.
+logger:
+  hardware_uart: UART0
+
 i2c:
   - id: bus_a
     sda: ${i2c_sda_pin}
     scl: ${i2c_scl_pin}
-    frequency: 400kHz
+    # ESPHome's default speed, as the previous 7B config ran. 400kHz was not
+    # what broke touch (see touchscreen below), but this is what is tested.
 
 # CH32V003 I/O expander: EXIO1 touch reset, EXIO2 backlight enable,
 # EXIO3 LCD reset, plus the backlight PWM channel.
@@ -134,10 +146,11 @@ touchscreen:
     id: panel_touch
     display: panel_display
     interrupt_pin: ${touch_int_pin}
-    reset_pin:
-      waveshare_io_ch32v003: io_expander
-      number: 1
-      mode: OUTPUT
+    # No reset_pin, on purpose. The GT911's reset is EXIO1 on the expander,
+    # and with it configured the touch chip stopped answering on I2C after
+    # ESPHome's reset pulse (2026.9: "Calibration error", touch dead). It is
+    # out of reset and answering at 0x5D from power-up - the expander starts
+    # every line high - so the reset is not needed.
     # See boards/waveshare-4.3b.yaml - the sleep page absorbs the waking tap.
     on_touch:
       - script.execute: wake_panel

@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.2.1 — The 7" on real hardware
+
+First install of the prebuilt firmware on a 7B, which found three faults.
+
+- **The installer never asked for Wi-Fi on the 7".** Its USB-C goes to a
+  CH343 USB-to-serial chip on UART0, but ESPHome puts an S3's logger - and
+  Improv with it - on the chip's own USB. `boards/waveshare-7b.yaml` now sets
+  `logger: hardware_uart: UART0`. The installer page says which port to use.
+- **Touch did not work on the 7".** The GT911 answered on I2C until ESPHome
+  pulsed its reset line through the CH32V003 expander, then never again, so
+  setup failed with "Calibration error". The touchscreen no longer has a
+  `reset_pin`; the expander starts the line high and the chip is ready from
+  power-up. The I2C bus is back at ESPHome's default speed, as the previous
+  7B config ran.
+- **Every panel's setup hotspot had the same name.** `net_provisioned.yaml`
+  set the SSID to plain `property-panel`. It now leaves it to ESPHome, which
+  adds the MAC suffix (`property-panel-a1b2c3`), as the docs already said.
+
 ## 2.2.0 — Configured from Home Assistant
 
 - **One firmware for every property.** Nothing about a house is compiled in

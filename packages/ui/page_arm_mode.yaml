@@ -1,0 +1,148 @@
+# =============================================================================
+# page_arm_mode - design/screens.md "page_arm_mode"
+#
+# NO TAB BAR. That absence is the signal that the user is inside a task, and it
+# is why this screen carries an explicit Cancel.
+#
+# Body is the full 428px below the header, padding 18.
+# =============================================================================
+
+- !include { file: _ground.yaml, vars: { n: "arm_mode" } }
+
+- obj:
+    id: arm_header
+    x: 18
+    y: 70
+    width: 764
+    height: 44
+    bg_opa: TRANSP
+    border_width: 0
+    pad_all: 0
+    layout:
+      type: FLEX
+      pad_column: 12
+      flex_flow: ROW
+      flex_align_track: CENTER
+      flex_align_cross: CENTER
+    widgets:
+      - label:
+          id: arm_title
+          text: "Choose a mode"
+          text_font: f_title
+          text_color: c_text_primary
+          flex_grow: 1
+      - label:
+          id: arm_cancel
+          text: "Cancel"
+          text_font: f_body
+          text_color: c_text_secondary
+          bg_color: c_btn_bg
+          bg_opa: COVER
+          border_color: c_border_strong
+          border_width: 1
+          radius: 11
+          pad_top: 12
+          pad_bottom: 12
+          pad_left: 20
+          pad_right: 20
+          clickable: true
+          pressed:
+            bg_color: c_card_pressed
+          on_click:
+            - script.execute: nav_home
+
+# Away is the visually primary option because it is the common one.
+- !include
+    file: _mode_card.yaml
+    vars:
+      n: "1"
+      x: "18"
+      mode: "0"
+      name: "Stay"
+      desc: "Doors and windows armed. Motion sensors stay off so you can move around."
+      pill: "Exit delay ${exit_delay_stay} s"
+      icon: "\U000F0CCB"
+      pad: "18"
+      bw: "1"
+      bg: "c_card"
+      border: "c_hairline"
+      badge_bg: "c_green"
+      badge_fg: "c_green"
+      desc_color: "c_text_secondary"
+      pill_bg: "c_btn_bg"
+      pill_fg: "c_text_secondary"
+
+- !include
+    file: _mode_card.yaml
+    vars:
+      n: "2"
+      x: "278"
+      mode: "1"
+      name: "Away"
+      desc: "Everything armed - motion, doors, windows and the garage."
+      pill: "Exit delay ${exit_delay_away} s"
+      icon: "\U000F0CC8"
+      pad: "17"
+      bw: "2"
+      bg: "c_ember_tint_bg"
+      border: "c_ember"
+      badge_bg: "c_ember"
+      badge_fg: "c_ember"
+      desc_color: "c_away_desc"
+      pill_bg: "c_ember_tint_bg"
+      pill_fg: "c_away_pill_text"
+
+- !include
+    file: _mode_card.yaml
+    vars:
+      n: "3"
+      x: "538"
+      mode: "2"
+      name: "Night"
+      desc: "Perimeter plus downstairs motion. Upstairs is left unarmed."
+      pill: "Arms instantly"
+      icon: "\U000F0594"
+      pad: "18"
+      bw: "1"
+      bg: "c_card"
+      border: "c_hairline"
+      badge_bg: "c_blue"
+      badge_fg: "c_blue_icon"
+      desc_color: "c_text_secondary"
+      pill_bg: "c_btn_bg"
+      pill_fg: "c_text_secondary"
+
+# Names anything that will need bypassing. Hidden entirely when there is
+# nothing to say - do not render an empty reassurance.
+- obj:
+    id: arm_bypass_row
+    x: 18
+    y: 438
+    width: 764
+    height: 24
+    bg_opa: TRANSP
+    border_width: 0
+    pad_all: 0
+    hidden: true
+    layout:
+      type: FLEX
+      pad_column: 9
+      flex_flow: ROW
+      flex_align_track: CENTER
+      flex_align_cross: CENTER
+    widgets:
+      - obj:
+          id: arm_bypass_dot
+          width: 7
+          height: 7
+          radius: 4
+          bg_color: c_amber
+          border_width: 0
+          pad_all: 0
+      - label:
+          id: arm_bypass_text
+          text: ""
+          text_font: f_body
+          text_color: c_amber_muted
+          flex_grow: 1
+          long_mode: DOT

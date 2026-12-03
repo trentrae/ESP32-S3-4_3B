@@ -1,0 +1,181 @@
+# =============================================================================
+# boards/waveshare-4.3b.yaml - Waveshare ESP32-S3-Touch-LCD-4.3B, 800 x 480
+#
+# Everything that changes when the panel changes: chip and PSRAM, display,
+# touch, backlight, the font sizes, and which build of the screens to load.
+# Nothing in here knows which house it is in - that is properties/.
+#
+# ESPHome ships a driver model for this exact board, so the RGB data pins, the
+# sync pins, the porch timings and the CH422G wiring for panel reset and panel
+# enable all come from `model:` rather than from a pin list copied off a forum.
+# Do not hand-write them back in - the porches in particular are specific to
+# the 4.3 and differ from the 5" and 7" boards that look like it.
+#
+# 800 x 480 will not fit its buffers in internal RAM. PSRAM is not optional,
+# and the display model declares that requirement itself.
+# =============================================================================
+
+substitutions:
+  board_name: "Waveshare ESP32-S3-Touch-LCD-4.3B"
+  flash_size: "16MB"
+
+  # Only the I2C bus and the touch interrupt are ours to set; the display's
+  # own pins come from `model:` below.
+  i2c_sda_pin: "GPIO8"
+  i2c_scl_pin: "GPIO9"
+  touch_int_pin: "GPIO4"
+  backlight_pin: "GPIO6"              # only used if you uncommented the PWM block
+
+  # 12% -> ESPHome picks a 1/8 buffer, 96KB in internal RAM. See packages/ui.yaml
+  # for why this is not a free choice on this board.
+  lvgl_buffer_size: "12%"
+
+  # --- type scale: design/tokens.json -> type.roles, at 1:1 -----------------
+  # The mockups are drawn at this resolution, so these are the token sizes
+  # exactly. The 7" board scales them; see boards/waveshare-7b.yaml.
+  fs_display: "50"
+  fs_headline: "25"
+  fs_title: "21"
+  fs_row: "17"
+  fs_body: "15"
+  fs_label: "13"
+  fs_value_xl: "66"
+  fs_value_lg: "34"
+  fs_value_md: "26"
+  fs_meta: "13"
+  fs_clock: "19"
+  fs_icon_inline: "15"
+  fs_icon_row: "20"
+  fs_icon_tab: "25"
+  fs_icon_badge: "27"
+
+# The screens, drawn at 800 x 480 - the mockups' own coordinates.
+packages:
+  ui: !include ../packages/ui.yaml
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: ${flash_size}
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESP32S3_DEFAULT_CPU_FREQ_240: "y"
+      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+      CONFIG_SPIRAM_FETCH_INSTRUCTIONS: "y"
+      CONFIG_SPIRAM_RODATA: "y"
+      # Let the Wi-Fi and LWIP stacks take their buffers from PSRAM before
+      # falling back to internal DRAM. Without this they compete with the LVGL
+      # draw buffer for the same ~320KB, and whoever sets up second loses -
+      # which is Wi-Fi, because the display is a HARDWARE-priority component.
+      CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: "y"
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+i2c:
+  - id: bus_a
+    sda: ${i2c_sda_pin}
+    scl: ${i2c_scl_pin}
+    frequency: 400kHz
+
+# I/O expander on the I2C bus. The display model drives EXIO2 (panel enable)
+# and EXIO3 (panel reset) through it; the touchscreen below drives EXIO1.
+ch422g:
+  - id: io_expander
+
+display:
+  - platform: mipi_rgb
+    model: ESP32-S3-TOUCH-LCD-4.3
+    id: panel_display
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: gt911
+    id: panel_touch
+    display: panel_display
+    interrupt_pin: ${touch_int_pin}
+    reset_pin:
+      ch422g: io_expander
+      number: 1
+      mode: OUTPUT
+    # Tap to wake, and the idle clock restarts on any touch. This fires before
+    # LVGL routes the press, but the sleep page is a full-screen absorber, so
+    # the waking tap cannot reach a control underneath it.
+    on_touch:
+      - script.execute: wake_panel
+
+# -----------------------------------------------------------------------------
+# Backlight
+#
+# Every board provides the same four scripts, and nothing outside boards/
+# touches the backlight any other way:
+#
+#   backlight_on      lit, at the level the current theme asks for
+#   backlight_off     dark, for sleep (honours ${sleep_backlight})
+#   backlight_follow  the theme changed; re-apply its level if lit
+#   backlight_max     100%, whatever the theme - the alarm uses this
+#
+# On the stock 4.3B the backlight rides on the panel enable line (CH422G
+# EXIO2). The display driver raises it once at setup and never touches it
+# again; driving the same expander pin from here is what gives a real dark
+# screen during sleep rather than a black page that still glows. The line is
+# on/off only, so tokens.json -> theme.backlight_percent cannot be honoured:
+# on this board the day and night themes differ by palette alone. See
+# docs/DIVERGENCES.md.
+#
+# If your board blanks oddly or will not come back, set sleep_backlight to
+# "false" in your property file: the sleep page alone still works, it is just
+# a lit black screen instead of a dark one.
+#
+# If you have wired a PWM dimmer to a spare GPIO, uncomment the two blocks at
+# the bottom, set ${backlight_pin}, and swap the script bodies for the
+# light.turn_on versions in boards/waveshare-7b.yaml.
+# -----------------------------------------------------------------------------
+switch:
+  - platform: gpio
+    id: panel_backlight
+    pin:
+      ch422g: io_expander
+      number: 2
+    restore_mode: ALWAYS_ON
+    internal: true
+
+script:
+  - id: backlight_on
+    then:
+      - switch.turn_on: panel_backlight
+
+  - id: backlight_off
+    then:
+      - if:
+          condition:
+            lambda: "return ${sleep_backlight};"
+          then:
+            - switch.turn_off: panel_backlight
+
+  - id: backlight_follow
+    then:
+      - logger.log:
+          format: "theme now %s (backlight is on/off only on this board)"
+          args: ['id(g_theme_day) ? "day" : "night"']
+
+  - id: backlight_max
+    then:
+      - switch.turn_on: panel_backlight
+
+# output:
+#   - platform: ledc
+#     id: backlight_pwm
+#     pin: ${backlight_pin}
+#     frequency: 1220Hz
+#
+# light:
+#   - platform: monochromatic
+#     id: backlight
+#     name: "Display backlight"
+#     output: backlight_pwm
+#     default_transition_length: 400ms
+#     restore_mode: ALWAYS_ON

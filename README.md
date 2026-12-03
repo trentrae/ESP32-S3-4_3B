@@ -1,233 +1,249 @@
-# 🚀 Quick Start Guide
+# Elk Ridge panel
 
-## What You Got
+An ESPHome/LVGL security panel for Waveshare ESP32-S3 touch displays. Seven
+pages, two themes, and an alarm state machine that runs on the ESP32 rather
+than in Home Assistant.
 
-A complete, GitHub-ready ESPHome rental property display package with:
-- ✅ Modern theme (dark mode)
-- ✅ 5 complete pages (Status, Alarm, Locks, Lights, Logs)
-- ✅ Full Alarmo integration with keypad
-- ✅ Live updates and countdown timers
-- ✅ Modular, customizable structure
-- ✅ Complete documentation
+One codebase, any number of houses, two boards:
 
-## 📦 Package Contents
+| Board | Resolution | Device file |
+|---|---|---|
+| Waveshare ESP32-S3-Touch-LCD-4.3B | 800 × 480 | `elk-ridge.yaml` |
+| Waveshare ESP32-S3-Touch-LCD-7B | 1024 × 600 | `emeraldtide.yaml` |
 
 ```
-esphome-rental-display-gizmo-theme/
-├── README.md                     # Full documentation
-├── LICENSE                       # MIT License
-├── CHANGELOG.md                  # Version history
-├── CONTRIBUTING.md               # How to contribute
-├── .gitignore                    # Git exclusions
-│
-├── index.yaml                    # Main entry point
-├── device.yaml                   # Hardware config (ESP32-S3)
-├── common.yaml                   # Sensors, scripts, globals
-├── secrets.yaml.example          # WiFi, API keys template
-├── substitutions.yaml.example    # Entity IDs template
-│
-└── layouts/
-    ├── main.yaml                 # LVGL orchestrator
-    ├── fonts.yaml                # Material Design Icons
-    ├── colors.yaml               # Color palette
-    ├── update_intervals.yaml     # Live 1-second updates
-    │
-    └── pages/
-        ├── main_status.yaml      # Status overview
-        ├── alarm_control.yaml    # Alarm with keypad (FIXED SPACING!)
-        ├── locks_doors.yaml      # Locks and doors
-        ├── lighting_control.yaml # Light controls (RENAMED from HVAC!)
-        └── access_logs.yaml      # Placeholder page
+esphome run elk-ridge.yaml
+esphome run emeraldtide.yaml
 ```
 
-## 🎯 Deploy to GitHub
+A device file is three lines: a **property** (which house, which entities),
+a **board** (which hardware), and the shared **core**. See
+[Adding a property](#adding-a-property).
 
-### Option 1: Create New Repo on GitHub
+Open `mockups/index.html` first. The mockups are the layout source of truth —
+every number in `packages/ui/` came off them, and if the build and a mockup
+disagree, the mockup is right.
 
-1. **Go to GitHub.com** and create a new repository
-   - Name: `esphome-rental-display`
-   - Description: "Modern rental property display with Alarmo integration"
-   - Public or Private (your choice)
-   - Don't initialize with README (we have one)
+---
 
-2. **Upload the package:**
-   ```bash
-   cd esphome-rental-display-gizmo-theme
-   git init
-   git add .
-   git commit -m "Initial commit -rental display"
-   git branch -M main
-   git remote add origin https://github.com/YOUR_USERNAME/esphome-rental-display.git
-   git push -u origin main
-   ```
+## What it looks like
 
-### Option 2: GitHub Desktop
+Warm near-black ground (or warm off-white by day), IBM Plex Sans with IBM Plex
+Mono for numerics, one ember accent, and green/amber/red reserved strictly for
+state.
 
-1. Open GitHub Desktop
-2. File → Add Local Repository
-3. Choose the `esphome-rental-display-gizmo-theme` folder
-4. Publish to GitHub
+Security gets a 456 px hero card with the state word at 50 px; three live tiles
+sit beside it. Five tabs named for destinations — Home, Security, Doors,
+Lights, Activity — at 160 × 88 px each. Arming is a three-step task that hides
+the tab bar so there is exactly one way out. Nothing tappable is under 44 px,
+and no offline sensor is allowed to say only "Unknown".
 
-### Option 3: Upload ZIP
+| Screen | Page id | Tab bar |
+|---|---|---|
+| Home | `page_home` | yes |
+| Doors & Locks | `page_doors` | yes |
+| Lights | `page_lights` | yes |
+| Activity | `page_activity` | yes |
+| Choose a mode | `page_arm_mode` | no |
+| Keypad | `page_arm_code` | no |
+| Exit delay / entry delay / alarm | `page_countdown` | no, and no header |
 
-1. Compress the folder
-2. Go to github.com/new
-3. Create repo
-4. Upload files via web interface
+Seven pages for eight screens: the exit delay, the entry delay and the alarm
+are one layout in three colour sets, which is how `design/screens.md`
+specifies them.
 
-## ⚡ First Time Setup
+---
 
-### 1. Copy Example Files
+## The idea behind it
+
+The screen this replaced gave four look-alike tiles and a half-empty card equal
+weight, so the thing you walk up to check — whether the house is armed — read
+no louder than the propane level.
+
+Everything here follows from fixing that. One state hero at 50 px in a state
+colour. Three live tiles beside it. Tabs named for destinations rather than
+subsystems. Arming as a real task. And no sensor that reports nothing is
+allowed to just say "Unknown" — it says what is missing and offers the next
+move.
+
+If a decision comes up that this repo does not cover, that is the principle to
+decide it by.
+
+---
+
+## Layout
+
+```
+elk-ridge.yaml              a device: property + board + core
+emeraldtide.yaml            another device
+properties/
+  _template.yaml            every entity id and tunable number - copy per house
+  <house>.yaml              gitignored: one per house
+boards/
+  waveshare-4.3b.yaml       800 x 480: display, touch, PSRAM, backlight, font sizes
+  waveshare-7b.yaml         1024 x 600: the same contract
+secrets.yaml.example        wifi, api/ota encryption key
+include/panel.h             the runtime palette + formatting helpers
+packages/
+  core.yaml                 network, api, ota, boot, and the package list
+  theme.yaml                the night palette as color:, eleven fonts, icons
+  sensors.yaml              doors, lights, propane, temperature, staleness
+  alarm.yaml                the state machine, timers, bypass, code, lockout
+  ui.yaml                   the lvgl: component - theme defaults and pages
+  ui/                       one file per screen, plus the repeated cards (800 x 480)
+  ui_1024x600.yaml, ui_1024x600/
+                            GENERATED from ui.yaml + ui/ - do not edit
+  ui_scripts.yaml           navigation, and everything binding state to the UI
+  theme_switch.yaml         day / night
+  ha_mirror.yaml            optional one-way push to Home Assistant
+design/                     tokens.json, screens.md, flows.md, components.md
+mockups/                    sixteen standalone screens - open index.html
+docs/DIVERGENCES.md         where the build departs from the design, and why
+docs/MIGRATION.md           what changed from the previous config
+tools/check-palette.py      keeps the two copies of the palette in step
+tools/scale_ui.py           regenerates the 1024 x 600 screens
+```
+
+---
+
+## First time
 
 ```bash
 cp secrets.yaml.example secrets.yaml
-cp substitutions.yaml.example substitutions.yaml
+cp properties/_template.yaml properties/<house>.yaml
 ```
 
-### 2. Edit `secrets.yaml`
+Fill in both. The property file carries the entity ids and every tunable
+number — timers, staleness windows, the propane threshold, the day/night lux
+thresholds. Nothing in `packages/` should need editing to change a number.
+One `secrets.yaml` serves every device in the repo.
 
-```yaml
-wifi_ssid: "Your WiFi Name"
-wifi_password: "YourPassword"
-api_encryption_key: "GENERATE_THIS_BELOW"
-ota_password: "YourOTAPassword"
-```
+Generate the API key with:
 
-**Generate API key:**
 ```bash
 python -c "import secrets, base64; print(base64.b64encode(secrets.token_bytes(32)).decode())"
 ```
 
-### 3. Edit `substitutions.yaml`
-
-Update with YOUR Home Assistant entity IDs:
-```yaml
-property_name: "Elk Ridge"
-living_room_light: "light.living_room"
-south_garage_door: "cover.garage_door"
-alarm_panel: "alarm_control_panel.alarmo"
-# ... etc
-```
-
-### 4. Install ESPHome
+Then:
 
 ```bash
-# Create virtual environment
 python3.11 -m venv venv
-
-# Activate (Windows)
-.\venv\Scripts\Activate.ps1
-
-# Activate (macOS/Linux)
-source venv/bin/activate
-
-# Install ESPHome
+. venv/bin/activate          # Windows: .\venv\Scripts\Activate.ps1
 pip install esphome
+esphome run elk-ridge.yaml   # USB the first time, OTA after
 ```
-
-### 5. Compile and Upload
-
-**First time (USB):**
-```bash
-esphome run index.yaml
-```
-
-**After that (OTA):**
-```bash
-esphome run index.yaml --device rental-display.local
-```
-
-## ✨ What's Fixed/Improved
-
-### From Your Original Config:
-
-1. ✅ **Alarm page spacing** - Buttons now properly close to status card
-2. ✅ **HVAC page renamed** - Now called "lighting_control.yaml"
-3. ✅ **Countdown timer** - Works correctly with simplified logic
-4. ✅ **All MDI glyphs added** - No more missing icon warnings
-5. ✅ **Consistent theme** - All pages match gizmo-boss aesthetic
-6. ✅ **Modular structure** - Easy to add entities
-7. ✅ **Complete docs** - README, CONTRIBUTING, CHANGELOG
-
-### New Features:
-
-- Open sensors warning (red alert when doors/windows open)
-- WiFi signal strength bars
-- Color-coded alarm states
-- Better navigation with active page indicator
-- Cleaner keypad popup
-- Better error handling
-
-## 🎨 Customization
-
-### Add a New Light:
-
-**1. Edit `substitutions.yaml`:**
-```yaml
-kitchen_light: "light.kitchen"
-```
-
-**2. Edit `common.yaml`:**
-```yaml
-binary_sensor:
-  - platform: homeassistant
-    id: kitchen_light_state
-    entity_id: ${kitchen_light}
-    attribute: is_on
-```
-
-**3. Edit `layouts/pages/lighting_control.yaml`:**
-Add a card at `y: 155` (see existing example)
-
-**4. Edit `layouts/update_intervals.yaml`:**
-Add update logic for the icon/text
-
-### Change Colors:
-
-Edit `layouts/colors.yaml` or use hex directly in pages:
-```yaml
-bg_color: 0x1C1C1E  # Your color here
-```
-
-## 📸 Screenshots
-
-Add screenshots to `assets/screenshots/` folder:
-- status.png
-- alarm.png
-- locks.png
-- lights.png
-
-Update README.md to show them!
-
-## 🐛 Troubleshooting
-
-**Display not working?**
-- Check pin assignments in `substitutions.yaml`
-- Verify PSRAM settings in `device.yaml`
-
-**Icons missing?**
-- Make sure fonts download on compile
-- Check internet connection during compile
-
-**Sensors not updating?**
-- Verify entity IDs in `substitutions.yaml`
-- Check Home Assistant connection
-- Look at ESPHome logs
-
-## 📞 Support
-
-- GitHub Issues: Report bugs
-- GitHub Discussions: Ask questions
-- Home Assistant Forum: Community help
-
-## ⭐ Next Steps
-
-1. Deploy to GitHub
-2. Test on your hardware
-3. Add your custom entities
-4. Take screenshots
-5. Share with community!
 
 ---
 
-**You now have a complete, production-ready rental property display!** 🎉
+## Adding a property
+
+1. `cp properties/_template.yaml properties/<house>.yaml` and fill it in.
+   Every slot you do not have - a fourth door, lights 9-12, a second climate
+   zone, a propane tank - is pointed at `none.unused`.
+2. `cp elk-ridge.yaml <house>.yaml` and change the two paths: your property
+   file, and `boards/waveshare-4.3b.yaml` or `boards/waveshare-7b.yaml`.
+3. `esphome run <house>.yaml`.
+
+**Unused slots are hidden, not shown as faults.** Lights and climate zones
+close up; door cards move into the first grid positions; a house with no
+climate zones loses the CLIMATE tab; a house with no tank loses the propane
+tile and the other two Home tiles grow to fill the rail. A slot pointed at a
+real entity that never reports still goes amber — that is a fault, not an
+absence.
+
+The on/off light slots (7-12) take a `switch.*` or a `light.*` you do not
+need to dim; the dimmable slots (1-6) take `light.*` only.
+
+`properties/*.yaml` is gitignored because this repository is public and a
+property file is a map of a house's locks. Keep your copies somewhere backed
+up, or make the repo private and drop the ignore rule.
+
+## Adding a board
+
+Copy the nearest `boards/*.yaml`. A board provides the chip and display
+config, `lvgl_buffer_size`, the fifteen `fs_*` font sizes, and four backlight
+scripts - `backlight_on`, `backlight_off`, `backlight_follow`,
+`backlight_max` - and includes the build of the screens for its resolution.
+A new resolution means a new target in `tools/scale_ui.py`.
+
+Built on **ESPHome 2026.9.0**. It needs the `mipi_rgb` display platform,
+the `waveshare_io_ch32v003` component for the 7B, and `homeassistant.action`.
+
+The 4.3B build runs on hardware. The 7B build reuses the pins and timings
+of a 7B config that ran on the same board, but the scaled layout and the new
+display platform have not been seen on a panel yet.
+
+The first compile downloads IBM Plex Sans, IBM Plex Mono and the Material
+Design Icons webfont, so it needs a working internet connection. They are
+cached afterwards.
+
+On Windows, keep the checkout near the drive root. The ESP-IDF build runs into
+`CMAKE_OBJECT_PATH_MAX` (250 characters) from a deeply nested directory.
+
+---
+
+## Where the logic lives
+
+On the ESP32. The panel owns the alarm state machine — arming modes, exit and
+entry delays, code checking, lockout, bypass. Home Assistant may mirror the
+state and it may issue commands, but **the panel works with the network down**,
+which is why the code is checked here and not in Alarmo.
+
+`packages/ha_mirror.yaml` pushes the panel's state to an Alarmo entity so that
+everything built on top of it — automations, notifications, the mobile app —
+keeps working. It is a one-way push; the panel never reads that entity back, so
+the two cannot disagree about who is in charge. Delete the `mirror:` line from
+`packages/core.yaml` if you do not want it. The panel also publishes a plain
+`Panel alarm state` text sensor, which is the better thing to automate against
+if you are starting fresh.
+
+---
+
+## Two rules worth knowing before you edit
+
+**Never write a hex value into a widget.** Every colour goes through a named
+role — a `c_*` id from `packages/theme.yaml` at build time, or
+`panel::col(ROLE)` from `include/panel.h` at runtime. This is not tidiness; it
+is the only thing that makes the day theme a swap of fifty values instead of a
+second UI.
+
+**The UI is dumb.** No widget decides anything for itself. The refresh scripts
+in `packages/ui_scripts.yaml` read the alarm state and the sensor globals and
+push text and colour out. One lambda maps `(state, kind)` to a tint variant, a
+chip string, a sub-line and a button label — not a branch per widget.
+
+Those refresh scripts drive LVGL directly rather than emitting dozens of
+`lvgl.widget.update` actions. Four door cards and six light cards are the same
+card four and six times over, so they are written as one loop.
+
+---
+
+## Before you commit
+
+```bash
+python tools/scale_ui.py         # after any edit under packages/ui/
+esphome config elk-ridge.yaml    # schema, ids, substitutions - no compile
+esphome config emeraldtide.yaml  # the other board
+python tools/check-palette.py    # the palette agrees in all three places
+```
+
+`python tools/scale_ui.py --check` exits non-zero if the 1024 × 600 copy is
+behind its source.
+
+The second one guards the duplication the design forces: the night palette
+exists both as `color:` ids in `packages/theme.yaml` and in the tables in
+`include/panel.h`. Drift there shows up as a widget that changes colour the
+first time anything touches it.
+
+---
+
+## Reading the design
+
+`design/tokens.json` is machine-readable and carries every number and colour
+for both themes. `design/screens.md` gives per-screen layout, states and copy;
+`design/flows.md` the navigation graph and the alarm state machine;
+`design/components.md` the eleven reusable pieces.
+
+Before assuming a number is real, read `design/open-questions.md` — twelve
+places where the design had to guess, including how many door sensors there
+are, the propane threshold and the delay timings.

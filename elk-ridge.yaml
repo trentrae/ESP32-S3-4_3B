@@ -1,0 +1,13 @@
+# =============================================================================
+# Elk Ridge panel
+#
+#   esphome run elk-ridge.yaml          (USB the first time, OTA after)
+#
+# A device is a property + a board + the shared core. To add a house, copy
+# this file and properties/_template.yaml - see README.md "Adding a property".
+# =============================================================================
+
+packages:
+  property: !include properties/elk-ridge.yaml
+  board:    !include boards/waveshare-4.3b.yaml
+  core:     !include packages/core.yaml

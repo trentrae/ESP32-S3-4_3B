@@ -1,0 +1,27 @@
+# Filled in from the .example files. Both carry things that should not be
+# committed: substitutions.yaml holds the alarm code if you did not use
+# !secret, and secrets.yaml holds everything else.
+secrets.yaml
+substitutions.yaml
+
+# ESPHome build output
+.esphome/
+*.bin
+*.elf
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# One file per house. A map of a real house's locks and doors does not belong
+# in a public repo; only the template is committed.
+properties/*.yaml
+!properties/_template.yaml

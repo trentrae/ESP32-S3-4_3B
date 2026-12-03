@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tokens, states and LVGL mapping</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0B0C0E; font-family: 'IBM Plex Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    a:hover { color: inherit; }
+  </style>
+<style>
+  html, body { height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+<div style="width: 1680px; height: 640px; background: #101114; color: #F4F2EE; padding: 40px; display: flex; flex-direction: column; gap: 24px; overflow: hidden;">
+
+  <div style="height: 56px; flex-shrink: 0; display: flex; align-items: flex-end; gap: 18px; border-bottom: 1px solid #262A31; padding-bottom: 14px;">
+    <h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.01em;">Panel tokens, states &amp; LVGL mapping</h1>
+    <span style="flex-grow: 1; font-size: 14px; color: #8A919C;">Waveshare ESP32-S3 4.3&Prime; B &middot; 800 &times; 480 &middot; ESPHome <span style="font-family: 'IBM Plex Mono', monospace;">lvgl:</span></span>
+    <span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #8A919C;">IBM Plex Sans / IBM Plex Mono</span>
+  </div>
+
+  <div style="flex-grow: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px;">
+
+    <section style="display: flex; flex-direction: column; gap: 4px;">
+      <h2 style="margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: #8A919C;">COLOR</h2>
+
+      <div style="height: 36px; display: flex; align-items: center; gap: 12px;">
+        <span style="width: 30px; height: 30px; border-radius: 8px; background: #101114; border: 1px solid #383D46;"></span>
+        <span style="flex-grow: 1; font-size: 14px;">Screen ground</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8A919C;">101114</span>
+      </div>
+      <div style="height: 36px; display: flex; align-items: center; gap: 12px;">
+        <span style="width: 30px; height: 30px; border-radius: 8px; background: #15171B; border: 1px solid #383D46;"></span>
+        <span style="flex-grow: 1; font-size: 14px;">Header / tab bar</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8A919C;">15171B</span>
+      </div>
+      <div style="height: 36px; display: flex; align-items: center; gap: 12px;">
+        <span style="width: 30px; height: 30px; border-radius: 8px; background: #1A1C21; border: 1px solid #383D46;"></span>
+        <span style="flex-grow: 1; font-size: 14px;">Card surface</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8A919C;">1A1C21</span>
+      </div>
+      <div style="height: 36px; display: flex; align-items: center; gap: 12px;">
+        <span style="width: 30px; height: 30px; border-radius: 8px; background: #24272E; border: 1px solid #383D46;"></span>
+        <span style="flex-grow: 1; font-size: 14px;">Pressed state</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8A919C;">24272E</span>
+      </div>
+      <div style="height: 36px; display: flex; align-items: center; gap: 12px;">
+        <span style="width: 30px; height: 30px; border-radius: 8px; background: #262A31;"></span>
+        <span style="flex-grow: 1; font-size: 14px;">Hairline border</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8A919C;">262A31</span>
+      </div>
+      <div style="height: 36px; display: flex; align-items: center; gap: 12px;">
+        <span style="width: 30px; height: 30px; border-radius: 8px; background: #F4F2EE;"></span>
+        <span style="flex-grow: 1; font-size: 14px;">Text primary</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8A919C;">F4F2EE</span>
+      </div>
+      <div style="height: 36px; display: flex; align-items: center; gap: 12px;">
+        <span style="width: 30px; height: 30px; border-radius: 8px; background: #A8AEB8;"></span>
+        <span style="flex-grow: 1; font-size: 14px;">Text secondary</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8A919C;">A8AEB8</span>
+      </div>
+      <div style="height: 36px; display: flex; align-items: center; gap: 12px;">
+        <span style="width: 30px; height: 30px; border-radius: 8px; background: #E0783C;"></span>
+        <span style="flex-grow: 1; font-size: 14px;">Ember &mdash; actions</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8A919C;">E0783C</span>
+      </div>
+      <div style="height: 36px; display: flex; align-items: center; gap: 12px;">
+        <span style="width: 30px; height: 30px; border-radius: 8px; background: #4FB783;"></span>
+        <span style="flex-grow: 1; font-size: 14px;">Green &mdash; secure</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8A919C;">4FB783</span>
+      </div>
+      <div style="height: 36px; display: flex; align-items: center; gap: 12px;">
+        <span style="width: 30px; height: 30px; border-radius: 8px; background: #E3A63E;"></span>
+        <span style="flex-grow: 1; font-size: 14px;">Amber &mdash; unknown</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8A919C;">E3A63E</span>
+      </div>
+      <div style="height: 36px; display: flex; align-items: center; gap: 12px;">
+        <span style="width: 30px; height: 30px; border-radius: 8px; background: #E86B5D;"></span>
+        <span style="flex-grow: 1; font-size: 14px;">Red &mdash; open / alarm</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8A919C;">E86B5D</span>
+      </div>
+      <div style="height: 36px; display: flex; align-items: center; gap: 12px;">
+        <span style="width: 30px; height: 30px; border-radius: 8px; background: #5E9AD6;"></span>
+        <span style="flex-grow: 1; font-size: 14px;">Blue &mdash; automation</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #8A919C;">5E9AD6</span>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 style="margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: #8A919C;">TYPE &mdash; 8 FONT OBJECTS</h2>
+
+      <div style="display: flex; align-items: baseline; gap: 12px;">
+        <span style="flex-grow: 1; font-size: 44px; font-weight: 600; line-height: 1.05;">DISARMED</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8A919C;">sans 50/600</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 12px;">
+        <span style="flex-grow: 1; font-family: 'IBM Plex Mono', monospace; font-size: 34px; font-weight: 500; line-height: 1.05;">78.4&deg;</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8A919C;">mono 34/500</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 12px;">
+        <span style="flex-grow: 1; font-size: 21px; font-weight: 600;">Doors &amp; Locks</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8A919C;">sans 21/600</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 12px;">
+        <span style="flex-grow: 1; font-size: 17px; font-weight: 600;">Front Door</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8A919C;">sans 17/600</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 12px;">
+        <span style="flex-grow: 1; font-size: 15px; color: #A8AEB8;">All 12 zones clear.</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8A919C;">sans 15/400</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 12px;">
+        <span style="flex-grow: 1; font-size: 13px; font-weight: 600; letter-spacing: 0.08em;">HOME</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8A919C;">sans 13/600</span>
+      </div>
+      <div style="display: flex; align-items: baseline; gap: 12px;">
+        <span style="flex-grow: 1; font-size: 11px; font-weight: 600; letter-spacing: 0.16em; color: #8A919C;">SECURITY SYSTEM</span>
+        <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8A919C;">sans 11/600</span>
+      </div>
+
+      <div style="margin-top: 6px; padding: 14px; border-radius: 12px; background: #1A1C21; border: 1px solid #262A31;">
+        <p style="margin: 0; font-size: 13px; line-height: 1.55; color: #A8AEB8;">Eight <span style="font-family: 'IBM Plex Mono', monospace;">font:</span> objects total. Restrict each to the glyphs it needs &mdash; the 50&nbsp;px display face only ever renders <span style="font-family: 'IBM Plex Mono', monospace;">A&ndash;Z</span> and a space, so a narrow <span style="font-family: 'IBM Plex Mono', monospace;">glyphs:</span> list keeps it off the flash budget.</p>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 style="margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: #8A919C;">TILE STATES</h2>
+
+      <div style="height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 13px; background: #1A1C21; border: 1px solid #262A31;">
+        <span style="width: 9px; height: 9px; border-radius: 50%; background: #4FB783;"></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: #8A919C;">NORMAL</span>
+          <span style="font-size: 16px; font-weight: 600;">Value reads plainly</span>
+        </span>
+      </div>
+
+      <div style="height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 13px; background: #1A1C21; border: 1px solid #262A31;">
+        <span style="width: 9px; height: 9px; border-radius: 50%; background: #E3A63E;"></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: #8A919C;">THRESHOLD</span>
+          <span style="font-size: 16px; font-weight: 600; color: #E3A63E;">Value tints, card does not</span>
+        </span>
+      </div>
+
+      <div style="height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 13px; background: #1E1B17; border: 1px solid #4A3A24;">
+        <span style="width: 9px; height: 9px; border-radius: 50%; background: #E3A63E;"></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: #A08355;">NEEDS ATTENTION</span>
+          <span style="font-size: 16px; font-weight: 600; color: #E3A63E;">Whole card tints</span>
+        </span>
+      </div>
+
+      <div style="height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 13px; background: #201617; border: 1px solid #56302C;">
+        <span style="width: 9px; height: 9px; border-radius: 50%; background: #E86B5D;"></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: #B08078;">CRITICAL</span>
+          <span style="font-size: 16px; font-weight: 600; color: #E86B5D;">Red, plus a primary fix</span>
+        </span>
+      </div>
+
+      <div style="height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 13px; background: #16181C; border: 1px dashed #3A3F49;">
+        <span style="width: 9px; height: 9px; border-radius: 50%; border: 2px solid #6F7681;"></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: #6F7681;">OFFLINE / STALE</span>
+          <span style="font-size: 16px; font-weight: 600; color: #6F7681;">Dashed edge, last value</span>
+        </span>
+      </div>
+
+      <div style="margin-top: 2px; padding: 14px; border-radius: 12px; background: #1A1C21; border: 1px solid #262A31;">
+        <p style="margin: 0; font-size: 13px; line-height: 1.55; color: #A8AEB8;">Never print &ldquo;Unknown&rdquo; on its own. Say what is missing and offer the next move &mdash; &ldquo;No report since 5:58&nbsp;PM&rdquo; with a <em>Retry</em> button.</p>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 style="margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: #8A919C;">CONTROLS &amp; BUILD NOTES</h2>
+
+      <div style="display: flex; gap: 10px;">
+        <button type="button" style="flex-grow: 1; height: 50px; border-radius: 13px; border: none; background: #E0783C; color: #1B1208; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;">Primary</button>
+        <button type="button" style="flex-grow: 1; height: 50px; border-radius: 13px; border: 1px solid #383D46; background: #21242A; color: #F4F2EE; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer;">Secondary</button>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button type="button" style="flex-grow: 1; height: 50px; border-radius: 13px; border: none; background: #E86B5D; color: #200D0A; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;">Destructive</button>
+        <button type="button" style="flex-grow: 1; height: 50px; border-radius: 13px; border: 1px solid #2B2F36; background: transparent; color: #8A919C; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer;">Quiet</button>
+      </div>
+
+      <div style="padding: 14px; border-radius: 12px; background: #1A1C21; border: 1px solid #262A31; display: flex; flex-direction: column; gap: 9px;">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #8A919C;">GEOMETRY</span>
+        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #A8AEB8;">Header 52&nbsp;px, body 340&nbsp;px, tab bar 88&nbsp;px. Five tabs at 160&nbsp;px each. Nothing tappable under 44&nbsp;px; primary actions 64&ndash;76&nbsp;px. Card radius 14&ndash;18&nbsp;px, hairline 1&nbsp;px.</p>
+      </div>
+
+      <div style="padding: 14px; border-radius: 12px; background: #1A1C21; border: 1px solid #262A31; display: flex; flex-direction: column; gap: 9px;">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #8A919C;">ESPHOME NOTES</span>
+        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #A8AEB8;">Each screen is an <span style="font-family: 'IBM Plex Mono', monospace;">lvgl</span> page; the tab bar is a fixed <span style="font-family: 'IBM Plex Mono', monospace;">obj</span> redrawn per page rather than a <span style="font-family: 'IBM Plex Mono', monospace;">tabview</span>, so the arming flow can drop it. Security state drives one label colour plus one text swap. 800&nbsp;&times;&nbsp;480 wants PSRAM and a generous LVGL buffer.</p>
+      </div>
+    </section>
+
+  </div>
+</div>
+</body>
+</html>

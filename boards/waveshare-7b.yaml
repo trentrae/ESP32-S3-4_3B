@@ -1,0 +1,210 @@
+# =============================================================================
+# boards/waveshare-7b.yaml - Waveshare ESP32-S3-Touch-LCD-7B, 1024 x 600
+#
+# Same contract as boards/waveshare-4.3b.yaml: chip, display, touch,
+# backlight, font sizes, and which build of the screens to load.
+#
+# Pins, porches and the pixel clock are carried over unchanged from the
+# esphome-rental-display 7B config that ran on this hardware, which in turn
+# took them from github.com/agillis/esphome-modular-lvgl-buttons. Two things
+# are different from that config:
+#
+#   - The display is declared on `mipi_rgb` with the generic RPI model (no
+#     init sequence) instead of `rpi_dpi_rgb`, which ESPHome has deprecated.
+#     Same pins, same timings; ESPHome has no named model for this panel.
+#   - The CH32V003 I/O expander driver is in ESPHome core now (2026.x), so
+#     the old `external_components: github://pr#10071` is gone.
+#
+# Unlike the 4.3B, the 7B's backlight is a real PWM channel on the expander,
+# so the day and night levels from design/tokens.json are honoured here.
+# =============================================================================
+
+substitutions:
+  board_name: "Waveshare ESP32-S3-Touch-LCD-7B"
+  flash_size: "16MB"
+
+  i2c_sda_pin: "GPIO8"
+  i2c_scl_pin: "GPIO9"
+  touch_int_pin: "GPIO4"
+
+  # A full-frame buffer, which ESPHome puts straight into PSRAM. On this board
+  # that is the safe choice, not the lazy one: ESPHome tries INTERNAL RAM first
+  # for any buffer of 1/4 or smaller, and 1/8 of 1024 x 600 is 150KB - enough
+  # to starve Wi-Fi exactly the way packages/ui.yaml describes for the 4.3B.
+  # The previous 7B config ran on a full PSRAM buffer.
+  lvgl_buffer_size: "100%"
+
+  # design/tokens.json -> theme.night.backlight_percent / theme.day.
+  backlight_day: "1.0"
+  backlight_night: "0.35"
+
+  # --- type scale: the token sizes x 1.25 ------------------------------------
+  # The screens are scaled from 800 x 480 by tools/scale_ui.py (x 1.28 across,
+  # x 1.25 down). Type follows the smaller factor so no label grows wider than
+  # the box it was measured for. Same eleven font objects, larger sizes - see
+  # docs/DIVERGENCES.md #8.
+  fs_display: "62"
+  fs_headline: "31"
+  fs_title: "26"
+  fs_row: "21"
+  fs_body: "19"
+  fs_label: "16"
+  fs_value_xl: "82"
+  fs_value_lg: "42"
+  fs_value_md: "32"
+  fs_meta: "16"
+  fs_clock: "24"
+  fs_icon_inline: "19"
+  fs_icon_row: "25"
+  fs_icon_tab: "31"
+  fs_icon_badge: "34"
+
+# The screens at 1024 x 600 - GENERATED from packages/ui/ by
+# tools/scale_ui.py. Edit packages/ui/, then re-run the tool.
+packages:
+  ui: !include ../packages/ui_1024x600.yaml
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: ${flash_size}
+  framework:
+    type: esp-idf
+    sdkconfig_options:
+      CONFIG_ESP32S3_DEFAULT_CPU_FREQ_240: "y"
+      CONFIG_ESP32S3_DATA_CACHE_64KB: "y"
+      CONFIG_ESP32S3_DATA_CACHE_LINE_64B: "y"
+      CONFIG_SPIRAM_FETCH_INSTRUCTIONS: "y"
+      CONFIG_SPIRAM_RODATA: "y"
+      CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB: "y"
+      # See boards/waveshare-4.3b.yaml.
+      CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP: "y"
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+i2c:
+  - id: bus_a
+    sda: ${i2c_sda_pin}
+    scl: ${i2c_scl_pin}
+    frequency: 400kHz
+
+# CH32V003 I/O expander: EXIO1 touch reset, EXIO2 backlight enable,
+# EXIO3 LCD reset, plus the backlight PWM channel.
+waveshare_io_ch32v003:
+  - id: io_expander
+
+display:
+  - platform: mipi_rgb
+    model: RPI
+    id: panel_display
+    auto_clear_enabled: false
+    update_interval: never
+    color_order: RGB
+    pclk_frequency: 30MHz
+    pclk_inverted: true
+    dimensions:
+      width: 1024
+      height: 600
+    reset_pin:
+      waveshare_io_ch32v003: io_expander
+      number: 3
+    de_pin: 5
+    hsync_pin:
+      number: 46
+      ignore_strapping_warning: true
+    vsync_pin:
+      number: 3
+      ignore_strapping_warning: true
+    pclk_pin: 7
+    hsync_back_porch: 152
+    hsync_front_porch: 48
+    hsync_pulse_width: 162
+    vsync_back_porch: 13
+    vsync_front_porch: 3
+    vsync_pulse_width: 45
+    data_pins:
+      red: [1, 2, 42, 41, 40]              # R3-R7
+      green: [39, 0, 45, 48, 47, 21]       # G2-G7
+      blue: [14, 38, 18, 17, 10]           # B3-B7
+
+touchscreen:
+  - platform: gt911
+    id: panel_touch
+    display: panel_display
+    interrupt_pin: ${touch_int_pin}
+    reset_pin:
+      waveshare_io_ch32v003: io_expander
+      number: 1
+      mode: OUTPUT
+    # See boards/waveshare-4.3b.yaml - the sleep page absorbs the waking tap.
+    on_touch:
+      - script.execute: wake_panel
+
+# -----------------------------------------------------------------------------
+# Backlight - the four-script contract from boards/waveshare-4.3b.yaml.
+#
+# PWM on the expander, gated by the EXIO2 enable line. `inverted` and the 3%
+# floor are from the previous 7B config, which ran on this hardware.
+# -----------------------------------------------------------------------------
+output:
+  - platform: waveshare_io_ch32v003
+    id: backlight_pwm
+    inverted: true
+    min_power: 0.03
+    max_power: 1.0
+
+switch:
+  - platform: gpio
+    id: backlight_enable
+    internal: true
+    restore_mode: ALWAYS_ON
+    pin:
+      waveshare_io_ch32v003: io_expander
+      number: 2
+      mode:
+        output: true
+
+light:
+  - platform: monochromatic
+    id: backlight
+    output: backlight_pwm
+    internal: true
+    restore_mode: ALWAYS_ON
+    default_transition_length: 400ms
+    on_turn_on:
+      - switch.turn_on: backlight_enable
+    on_turn_off:
+      - switch.turn_off: backlight_enable
+
+script:
+  - id: backlight_on
+    then:
+      - light.turn_on:
+          id: backlight
+          brightness: !lambda "return id(g_theme_day) ? ${backlight_day} : ${backlight_night};"
+
+  - id: backlight_off
+    then:
+      - if:
+          condition:
+            lambda: "return ${sleep_backlight};"
+          then:
+            - light.turn_off: backlight
+
+  # Theme changed. Only re-light if awake - a day/night flip must not wake a
+  # sleeping panel.
+  - id: backlight_follow
+    then:
+      - if:
+          condition:
+            lambda: "return !id(g_asleep);"
+          then:
+            - script.execute: backlight_on
+
+  - id: backlight_max
+    then:
+      - light.turn_on:
+          id: backlight
+          brightness: 100%

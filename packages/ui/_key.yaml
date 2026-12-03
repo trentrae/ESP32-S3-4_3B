@@ -1,0 +1,31 @@
+# =============================================================================
+# One keypad digit - design/screens.md "page_arm_code", 140 x 89, radius 14
+#
+# vars: d (the digit, used for the id, the label and the value), x, y
+# =============================================================================
+obj:
+  id: key${d}
+  x: ${x}
+  y: ${y}
+  width: 140
+  height: 89
+  bg_color: c_card
+  border_color: c_key_border
+  border_width: 1
+  radius: 14
+  pad_all: 0
+  clickable: true
+  pressed:
+    bg_color: c_card_pressed
+    border_color: c_key_pressed_border
+  on_click:
+    - script.execute:
+        id: code_digit
+        d: ${d}
+  widgets:
+    - label:
+        id: key${d}_tx
+        text: "${d}"
+        text_font: f_value_md
+        text_color: c_text_primary
+        align: CENTER

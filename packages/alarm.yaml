@@ -1,0 +1,346 @@
+# =============================================================================
+# alarm.yaml - the panel as a keypad and a display
+#
+# ALARMO OWNS THE ALARM. This file used to run a state machine on the ESP32,
+# per the design package's brief. That brief assumed the panel was the only
+# alarm in the house. It is not: Alarmo runs on a local Home Assistant, the
+# Konnected zones terminate there, and the alerting is already wired to it.
+#
+# Two alarm systems with separate timers, separate zone lists and separate
+# opinions about what "armed" means is worse than either one alone - and the
+# panel is blind without Home Assistant anyway, since every sensor it reads
+# arrives over the API. So the panel now does what it is genuinely good at:
+# it shows the state and it takes the code.
+#
+# What that buys, beyond not fighting itself:
+#
+#   * THE CODE IS NO LONGER STORED HERE. The keypad forwards whatever was
+#     typed to Alarmo and Alarmo decides. There is nothing on this device to
+#     extract, and no second copy to drift out of step.
+#   * One set of delays, one bypass policy, one lockout - Alarmo's.
+#   * Opening a door triggers the alarm whether or not the panel is awake,
+#     powered, or even present.
+#
+# The countdown shown during arming and entry is a LOCAL DISPLAY TIMER seeded
+# from Alarmo's `delay` attribute. Alarmo remains the authority on when the
+# delay actually expires; the panel is just drawing the number.
+# =============================================================================
+
+globals:
+  # Mirrors Alarmo. Written only by alarm_ingest, read by the whole UI.
+  - id: g_alarm_state
+    type: int
+    restore_value: false
+    initial_value: "0"
+  - id: g_ha_alarm_raw
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+
+  # The mode the user picked on page_arm_mode, used for the keypad heading and
+  # the arm call. Alarmo reports the mode back once it is armed.
+  - id: g_arm_mode
+    type: int
+    restore_value: true
+    initial_value: "1"                   # panel::MODE_AWAY
+
+  # Display countdown, seeded from Alarmo's `delay` attribute.
+  - id: g_countdown
+    type: int
+    restore_value: false
+    initial_value: "0"
+
+  # --- keypad ---------------------------------------------------------------
+  - id: g_code
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: g_disarming
+    type: bool
+    restore_value: false
+    initial_value: "false"
+  # Set when a code has been sent and we are waiting to see whether Alarmo
+  # acts on it. Alarmo does not answer directly, so the panel watches for a
+  # state change and calls it rejected if none arrives.
+  - id: g_code_pending
+    type: bool
+    restore_value: false
+    initial_value: "false"
+  - id: g_code_rejected
+    type: bool
+    restore_value: false
+    initial_value: "false"
+
+  # --- context --------------------------------------------------------------
+  - id: g_trigger_zone
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  - id: g_last_event
+    type: std::string
+    restore_value: false
+    initial_value: '"Panel started"'
+  - id: g_last_event_at
+    type: time_t
+    restore_value: false
+    initial_value: "0"
+  - id: g_bypass_text
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+  # A local pre-check only: it greys out Away when a door is open so you do not
+  # walk through the keypad for a request Alarmo will refuse. Alarmo still has
+  # the final say.
+  - id: g_away_blocked
+    type: bool
+    restore_value: false
+    initial_value: "false"
+  - id: g_in_task
+    type: bool
+    restore_value: false
+    initial_value: "false"
+
+# =============================================================================
+# Reading Alarmo
+# =============================================================================
+
+text_sensor:
+  - platform: homeassistant
+    id: ha_alarm_raw
+    entity_id: ${alarm_panel}
+    internal: true
+    on_value:
+      - script.execute: { id: alarm_ingest, raw: !lambda "return x;" }
+
+sensor:
+  # Alarmo publishes the running delay while arming or pending. It is the
+  # total, not a tick, so the panel counts down from it locally.
+  - platform: homeassistant
+    id: ha_alarm_delay
+    entity_id: ${alarm_panel}
+    attribute: delay
+    internal: true
+    on_value:
+      - lambda: "id(g_countdown) = (int) x;"
+
+script:
+  - id: alarm_ingest
+    parameters:
+      raw: string
+    then:
+      - lambda: |-
+          const int was = id(g_alarm_state);
+          const int now = panel::state_from_ha(raw);
+          id(g_ha_alarm_raw) = raw;
+          id(g_alarm_state) = now;
+
+          if (now == was)
+            return;
+
+          // A state change is the answer to any code we just sent.
+          id(g_code_pending) = false;
+          id(g_code_rejected) = false;
+          id(g_code) = "";
+
+          if (panel::is_armed(now))
+            id(g_arm_mode) = (now == panel::ST_ARMED_STAY)  ? panel::MODE_STAY
+                           : (now == panel::ST_ARMED_NIGHT) ? panel::MODE_NIGHT
+                                                            : panel::MODE_AWAY;
+
+          id(g_last_event) = panel::state_word(now);
+          id(g_last_event_at) = id(ha_time).now().timestamp;
+
+      - script.execute: refresh_code
+      - script.execute: refresh_home
+      - script.execute: refresh_countdown
+
+      # Alarmo drives the screen. Arming, entry and alarm all take over the
+      # panel; anything else returns it to Home.
+      - if:
+          condition:
+            lambda: |-
+              const int st = id(g_alarm_state);
+              return st == panel::ST_ARMING || st == panel::ST_PENDING ||
+                     st == panel::ST_TRIGGERED;
+          then:
+            - script.execute: nav_countdown
+            - if:
+                condition:
+                  lambda: "return id(g_alarm_state) == panel::ST_TRIGGERED;"
+                then:
+                  # design/flows.md: the alarm pre-empts everything and wakes
+                  # the backlight, whatever else the panel was doing.
+                  - script.execute: backlight_full
+          else:
+            - if:
+                condition:
+                  lambda: "return id(g_in_task);"
+                then:
+                  - script.execute: nav_home
+
+      - script.execute:
+          id: log_event
+          text: !lambda 'return std::string("System ") + panel::state_word(id(g_alarm_state));'
+          src: "Alarmo"
+          cat: !lambda |-
+            return id(g_alarm_state) == panel::ST_TRIGGERED ? panel::LOG_FAULT
+                                                            : panel::LOG_ARMED;
+
+  # One second of display countdown. Alarmo decides when the delay really ends;
+  # this only keeps the number on screen moving between its updates.
+  - id: alarm_tick
+    then:
+      - lambda: |-
+          const int st = id(g_alarm_state);
+          if ((st == panel::ST_ARMING || st == panel::ST_PENDING) && id(g_countdown) > 0)
+            id(g_countdown)--;
+      - script.execute: refresh_countdown
+
+# =============================================================================
+# Entering the task
+# =============================================================================
+
+  - id: begin_arm
+    then:
+      - lambda: |-
+          id(g_disarming) = false;
+          id(g_code) = "";
+          id(g_code_rejected) = false;
+      - script.execute: nav_arm_mode
+
+  - id: choose_mode
+    parameters:
+      mode: int
+    then:
+      - if:
+          condition:
+            lambda: "return mode == panel::MODE_AWAY && id(g_away_blocked);"
+          then:
+            - logger.log: "Away not offered: a door is open"
+          else:
+            - lambda: |-
+                id(g_arm_mode) = mode;
+                id(g_code) = "";
+                id(g_code_rejected) = false;
+            - script.execute: nav_arm_code
+
+  - id: begin_disarm
+    then:
+      - lambda: |-
+          id(g_disarming) = true;
+          id(g_code) = "";
+          id(g_code_rejected) = false;
+      - script.execute: nav_arm_code
+
+# =============================================================================
+# Keypad
+#
+# No code is stored on this device. The digits are collected and handed to
+# Alarmo, which validates them, counts failed attempts and owns lockout.
+# =============================================================================
+
+  - id: code_digit
+    parameters:
+      d: int
+    then:
+      - lambda: |-
+          if (id(g_code_pending)) return;
+          id(g_code_rejected) = false;
+          if (id(g_code).size() < ${code_length}) id(g_code) += ('0' + d);
+      - script.execute: refresh_code
+      - if:
+          condition:
+            lambda: "return id(g_code).size() >= ${code_length};"
+          then:
+            - script.execute: submit_code
+
+  - id: code_clear
+    then:
+      - lambda: 'id(g_code) = ""; id(g_code_rejected) = false;'
+      - script.execute: refresh_code
+
+  - id: code_backspace
+    then:
+      - lambda: |-
+          if (!id(g_code).empty()) id(g_code).pop_back();
+          id(g_code_rejected) = false;
+      - script.execute: refresh_code
+
+  - id: submit_code
+    then:
+      - lambda: "id(g_code_pending) = true;"
+      - script.execute: refresh_code
+      - if:
+          condition:
+            lambda: "return id(g_disarming);"
+          then:
+            - homeassistant.action:
+                action: alarm_control_panel.alarm_disarm
+                data:
+                  entity_id: ${alarm_panel}
+                data_template:
+                  code: "{{ c }}"
+                variables:
+                  c: !lambda "return id(g_code);"
+          else:
+            # alarmo.arm carries the mode, so one call covers all three cards.
+            # Swap to alarm_control_panel.alarm_arm_* if you are not on Alarmo.
+            - homeassistant.action:
+                action: alarmo.arm
+                data:
+                  entity_id: ${alarm_panel}
+                data_template:
+                  code: "{{ c }}"
+                  mode: "{{ m }}"
+                variables:
+                  c: !lambda "return id(g_code);"
+                  m: !lambda "return std::string(panel::ha_arm_mode(id(g_arm_mode)));"
+      - script.execute: code_verdict
+
+  # Alarmo does not reply to a service call, so a code that changes nothing is
+  # how the panel learns it was wrong. Anything Alarmo accepts moves the state
+  # within a second or two and clears g_code_pending on the way through.
+  - id: code_verdict
+    mode: restart
+    then:
+      - delay: 3s
+      - if:
+          condition:
+            lambda: "return id(g_code_pending);"
+          then:
+            - lambda: |-
+                id(g_code_pending) = false;
+                id(g_code_rejected) = true;
+                id(g_code) = "";
+            - script.execute: shake_dots
+            - script.execute: refresh_code
+
+# =============================================================================
+# Countdown screen actions
+# =============================================================================
+
+  # Skip the rest of the exit delay. Alarmo's own service takes skip_delay;
+  # there is no standard alarm_control_panel equivalent.
+  - id: arm_now
+    then:
+      - homeassistant.action:
+          action: alarmo.arm
+          data:
+            entity_id: ${alarm_panel}
+            skip_delay: "true"
+          data_template:
+            mode: "{{ m }}"
+          variables:
+            m: !lambda "return std::string(panel::ha_arm_mode(id(g_arm_mode)));"
+
+  # Cancelling an exit delay is a disarm, and a disarm needs a code - which
+  # this panel no longer keeps. So Cancel goes to the keypad rather than
+  # pretending it can stop the countdown on its own.
+  - id: cancel_arming
+    then:
+      - script.execute: begin_disarm
+
+interval:
+  - interval: 1s
+    then:
+      - script.execute: alarm_tick

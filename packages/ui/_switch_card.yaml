@@ -1,0 +1,131 @@
+# =============================================================================
+# One ON/OFF light card - 246 x 124, radius 15
+#
+# vars: n (7-12, for ids), name, entity, idx (0-11, the sweep-mask bit), icon
+#
+# design/open-questions.md #3: "A non-dimmable light needs a variant with just
+# the toggle." This is that variant. Same card, same footprint, same tap
+# target - the brightness track is simply absent rather than present and dead,
+# because a track that does nothing is worse than no track.
+#
+# The value reads On / Off instead of a percentage, so there is still something
+# in the same place saying what the light is doing.
+# =============================================================================
+obj:
+  id: light${n}_card
+  width: 246
+  height: 124
+  bg_color: c_card
+  border_color: c_hairline
+  border_width: 1
+  radius: 15
+  pad_top: 12
+  pad_bottom: 12
+  pad_left: 14
+  pad_right: 14
+  clickable: true
+  pressed:
+    bg_color: c_card_pressed
+  on_click:
+    # In edit mode the card chooses whether "All off" sweeps it; the
+    # rest of the time it is the light switch it looks like.
+    - if:
+        condition:
+          lambda: "return id(g_lights_edit);"
+        then:
+          - script.execute:
+              id: toggle_sweep
+              idx: ${idx}
+        else:
+          - homeassistant.action:
+              # Works for a switch.* or an undimmed light.* in an on/off slot.
+              action: homeassistant.toggle
+              data:
+                entity_id: ${entity}
+  layout:
+    type: FLEX
+    pad_row: 0
+    flex_flow: COLUMN
+    flex_align_cross: START
+  widgets:
+    - obj:
+        id: light${n}_row
+        width: 216
+        height: 26
+        bg_opa: TRANSP
+        border_width: 0
+        pad_all: 0
+        layout:
+          type: FLEX
+          pad_column: 9
+          flex_flow: ROW
+          flex_align_track: CENTER
+          flex_align_cross: CENTER
+        widgets:
+          # Fixed per card; colour carries the on/off state.
+          - label:
+              id: light${n}_icon
+              text: "${icon}"
+              text_font: mdi_row
+              text_color: c_text_disabled
+          - label:
+              id: light${n}_name
+              text: "${name}"
+              text_font: f_row
+              text_color: c_light_off_name
+              flex_grow: 1
+              long_mode: DOT
+          # Shown only when this light is kept out of "All off", and as a
+          # checkbox on every card while editing. Hidden otherwise, so a
+          # normal card keeps the full width for its name.
+          - label:
+              id: light${n}_mark
+              text: "\U000F0403"
+              text_font: mdi_row
+              text_color: c_amber
+              hidden: true
+          - obj:
+              id: light${n}_pill
+              width: 46
+              height: 26
+              radius: 13
+              bg_color: c_track
+              border_width: 0
+              pad_all: 0
+              widgets:
+                - obj:
+                    id: light${n}_knob_off
+                    width: 20
+                    height: 20
+                    radius: 10
+                    bg_color: c_knob_off
+                    border_width: 0
+                    pad_all: 0
+                    align: LEFT_MID
+                    x: 3
+                - obj:
+                    id: light${n}_knob_on
+                    width: 20
+                    height: 20
+                    radius: 10
+                    bg_color: c_ember_on
+                    border_width: 0
+                    pad_all: 0
+                    align: RIGHT_MID
+                    x: -3
+                    hidden: true
+
+    - obj:
+        id: light${n}_spacer
+        width: 216
+        height: 0
+        flex_grow: 1
+        bg_opa: TRANSP
+        border_width: 0
+        pad_all: 0
+
+    - label:
+        id: light${n}_value
+        text: "Off"
+        text_font: f_value_md
+        text_color: c_text_disabled

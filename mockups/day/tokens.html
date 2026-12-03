@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day theme tokens and theme switching</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #E3DFD6; font-family: 'IBM Plex Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    a:hover { color: inherit; }
+  </style>
+<style>
+  html, body { height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+<div style="width: 1680px; height: 640px; background: #EFECE5; color: #1A1815; padding: 40px; display: flex; flex-direction: column; gap: 24px; overflow: hidden;">
+
+  <div style="height: 56px; flex-shrink: 0; display: flex; align-items: flex-end; gap: 18px; border-bottom: 1px solid #DCD7CE; padding-bottom: 14px;">
+    <h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.01em;">Day theme &mdash; the same panel, eleven colours swapped</h1>
+    <span style="flex-grow: 1; font-size: 14px; color: #6F6A61;">Geometry, type and copy are identical to the night theme</span>
+    <span style="font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: #6F6A61;">night &rarr; day</span>
+  </div>
+
+  <div style="flex-grow: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px;">
+
+    <section style="display: flex; flex-direction: column;">
+      <h2 style="margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: #6F6A61;">COLOUR PAIRS</h2>
+
+      <div style="height: 40px; display: flex; align-items: center; gap: 11px;">
+        <span style="display: flex; gap: 4px;"><span style="width: 26px; height: 26px; border-radius: 7px; background: #101114;"></span><span style="width: 26px; height: 26px; border-radius: 7px; background: #EFECE5; border: 1px solid #C0B9AC;"></span></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column;"><span style="font-size: 13px; font-weight: 600;">Screen ground</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6F6A61;">101114 &rarr; EFECE5</span></span>
+      </div>
+      <div style="height: 40px; display: flex; align-items: center; gap: 11px;">
+        <span style="display: flex; gap: 4px;"><span style="width: 26px; height: 26px; border-radius: 7px; background: #15171B;"></span><span style="width: 26px; height: 26px; border-radius: 7px; background: #FFFFFF; border: 1px solid #C0B9AC;"></span></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column;"><span style="font-size: 13px; font-weight: 600;">Header &amp; tab bar</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6F6A61;">15171B &rarr; FFFFFF</span></span>
+      </div>
+      <div style="height: 40px; display: flex; align-items: center; gap: 11px;">
+        <span style="display: flex; gap: 4px;"><span style="width: 26px; height: 26px; border-radius: 7px; background: #1A1C21;"></span><span style="width: 26px; height: 26px; border-radius: 7px; background: #FFFFFF; border: 1px solid #C0B9AC;"></span></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column;"><span style="font-size: 13px; font-weight: 600;">Card surface</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6F6A61;">1A1C21 &rarr; FFFFFF</span></span>
+      </div>
+      <div style="height: 40px; display: flex; align-items: center; gap: 11px;">
+        <span style="display: flex; gap: 4px;"><span style="width: 26px; height: 26px; border-radius: 7px; background: #262A31;"></span><span style="width: 26px; height: 26px; border-radius: 7px; background: #DCD7CE;"></span></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column;"><span style="font-size: 13px; font-weight: 600;">Hairline</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6F6A61;">262A31 &rarr; DCD7CE</span></span>
+      </div>
+      <div style="height: 40px; display: flex; align-items: center; gap: 11px;">
+        <span style="display: flex; gap: 4px;"><span style="width: 26px; height: 26px; border-radius: 7px; background: #F4F2EE; border: 1px solid #C0B9AC;"></span><span style="width: 26px; height: 26px; border-radius: 7px; background: #1A1815;"></span></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column;"><span style="font-size: 13px; font-weight: 600;">Text primary</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6F6A61;">F4F2EE &rarr; 1A1815</span></span>
+      </div>
+      <div style="height: 40px; display: flex; align-items: center; gap: 11px;">
+        <span style="display: flex; gap: 4px;"><span style="width: 26px; height: 26px; border-radius: 7px; background: #A8AEB8;"></span><span style="width: 26px; height: 26px; border-radius: 7px; background: #5E5A53;"></span></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column;"><span style="font-size: 13px; font-weight: 600;">Text secondary</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6F6A61;">A8AEB8 &rarr; 5E5A53</span></span>
+      </div>
+      <div style="height: 40px; display: flex; align-items: center; gap: 11px;">
+        <span style="display: flex; gap: 4px;"><span style="width: 26px; height: 26px; border-radius: 7px; background: #8A919C;"></span><span style="width: 26px; height: 26px; border-radius: 7px; background: #6F6A61;"></span></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column;"><span style="font-size: 13px; font-weight: 600;">Text muted</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6F6A61;">8A919C &rarr; 6F6A61</span></span>
+      </div>
+      <div style="height: 40px; display: flex; align-items: center; gap: 11px;">
+        <span style="display: flex; gap: 4px;"><span style="width: 26px; height: 26px; border-radius: 7px; background: #E0783C;"></span><span style="width: 26px; height: 26px; border-radius: 7px; background: #C2571F;"></span></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column;"><span style="font-size: 13px; font-weight: 600;">Ember &mdash; actions</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6F6A61;">E0783C &rarr; C2571F</span></span>
+      </div>
+      <div style="height: 40px; display: flex; align-items: center; gap: 11px;">
+        <span style="display: flex; gap: 4px;"><span style="width: 26px; height: 26px; border-radius: 7px; background: #4FB783;"></span><span style="width: 26px; height: 26px; border-radius: 7px; background: #1F7A50;"></span></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column;"><span style="font-size: 13px; font-weight: 600;">Green &mdash; secure</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6F6A61;">4FB783 &rarr; 1F7A50</span></span>
+      </div>
+      <div style="height: 40px; display: flex; align-items: center; gap: 11px;">
+        <span style="display: flex; gap: 4px;"><span style="width: 26px; height: 26px; border-radius: 7px; background: #E3A63E;"></span><span style="width: 26px; height: 26px; border-radius: 7px; background: #8A5D00;"></span></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column;"><span style="font-size: 13px; font-weight: 600;">Amber &mdash; unknown</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6F6A61;">E3A63E &rarr; 8A5D00</span></span>
+      </div>
+      <div style="height: 40px; display: flex; align-items: center; gap: 11px;">
+        <span style="display: flex; gap: 4px;"><span style="width: 26px; height: 26px; border-radius: 7px; background: #E86B5D;"></span><span style="width: 26px; height: 26px; border-radius: 7px; background: #B03A2E;"></span></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column;"><span style="font-size: 13px; font-weight: 600;">Red &mdash; open / alarm</span><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #6F6A61;">E86B5D &rarr; B03A2E</span></span>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 style="margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: #6F6A61;">TILE STATES</h2>
+
+      <div style="height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 13px; background: #FFFFFF; border: 1px solid #DCD7CE;">
+        <span style="width: 9px; height: 9px; border-radius: 50%; background: #1F7A50;"></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: #6F6A61;">NORMAL</span>
+          <span style="font-size: 16px; font-weight: 600;">Value reads plainly</span>
+        </span>
+      </div>
+
+      <div style="height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 13px; background: #FFFFFF; border: 1px solid #DCD7CE;">
+        <span style="width: 9px; height: 9px; border-radius: 50%; background: #C98A14;"></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: #6F6A61;">THRESHOLD</span>
+          <span style="font-size: 16px; font-weight: 600; color: #8A5D00;">Value tints, card does not</span>
+        </span>
+      </div>
+
+      <div style="height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 13px; background: #FDF4E3; border: 1px solid #E4C68B;">
+        <span style="width: 9px; height: 9px; border-radius: 50%; background: #C98A14;"></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: #7A6440;">NEEDS ATTENTION</span>
+          <span style="font-size: 16px; font-weight: 600; color: #8A5D00;">Whole card tints</span>
+        </span>
+      </div>
+
+      <div style="height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 13px; background: #FCEFED; border: 1px solid #EAB6AD;">
+        <span style="width: 9px; height: 9px; border-radius: 50%; background: #B03A2E;"></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: #8A5248;">CRITICAL</span>
+          <span style="font-size: 16px; font-weight: 600; color: #B03A2E;">Red, plus a primary fix</span>
+        </span>
+      </div>
+
+      <div style="height: 62px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border-radius: 13px; background: #F3F0EA; border: 1px dashed #C0B9AC;">
+        <span style="width: 9px; height: 9px; border-radius: 50%; border: 2px solid #9A948A;"></span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 2px;">
+          <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.14em; color: #9A948A;">OFFLINE / STALE</span>
+          <span style="font-size: 16px; font-weight: 600; color: #8A847A;">Dashed edge, last value</span>
+        </span>
+      </div>
+
+      <div style="margin-top: 2px; padding: 14px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DCD7CE;">
+        <p style="margin: 0; font-size: 13px; line-height: 1.55; color: #5E5A53;">Amber and red lose contrast fastest on a light ground. Both are darkened rather than tinted &mdash; the fills stay pale and the text carries the colour.</p>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 style="margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: #6F6A61;">CONTROLS</h2>
+
+      <div style="display: flex; gap: 10px;">
+        <button type="button" style="flex-grow: 1; height: 50px; border-radius: 13px; border: none; background: #C2571F; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;">Primary</button>
+        <button type="button" style="flex-grow: 1; height: 50px; border-radius: 13px; border: 1px solid #C9C2B6; background: #FFFFFF; color: #1A1815; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer;">Secondary</button>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button type="button" style="flex-grow: 1; height: 50px; border-radius: 13px; border: none; background: #B03A2E; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;">Destructive</button>
+        <button type="button" style="flex-grow: 1; height: 50px; border-radius: 13px; border: 1px solid #DCD7CE; background: transparent; color: #6F6A61; font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer;">Quiet</button>
+      </div>
+
+      <div style="padding: 14px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DCD7CE; display: flex; flex-direction: column; gap: 9px;">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #6F6A61;">ELEVATION</span>
+        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #5E5A53;">On the night theme a card is lighter than its ground. Here white cards would float on white, so the ground drops to <span style="font-family: 'IBM Plex Mono', monospace;">EFECE5</span> and every card keeps a 1&nbsp;px hairline plus a 1&nbsp;px shadow. No heavier shadows &mdash; LVGL pays for each one in redraw time.</p>
+      </div>
+
+      <div style="padding: 14px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DCD7CE; display: flex; flex-direction: column; gap: 9px;">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #6F6A61;">UNCHANGED</span>
+        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #5E5A53;">Every dimension, all eight font objects, the icon set and all copy are shared. Only the colour roles differ, so one theme variable drives both and nothing has to be laid out twice.</p>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 style="margin: 0 0 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; color: #6F6A61;">SWITCHING</h2>
+
+      <div style="padding: 14px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DCD7CE; display: flex; flex-direction: column; gap: 9px;">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #6F6A61;">TRIGGER</span>
+        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #5E5A53;">Ambient light, not the clock &mdash; a bright room at 8&nbsp;PM still wants the day theme. Give the threshold real hysteresis and a delay of half a minute or so, otherwise headlights through a window flip the whole panel.</p>
+      </div>
+
+      <div style="padding: 14px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DCD7CE; display: flex; flex-direction: column; gap: 9px;">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #6F6A61;">BACKLIGHT GOES WITH IT</span>
+        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #5E5A53;">Pair the day theme with a high backlight and the night theme with a dim one. A light UI at 10&nbsp;% backlight is muddier than a dark UI at the same setting, so the two settings have to move together.</p>
+      </div>
+
+      <div style="padding: 14px; border-radius: 12px; background: #FBF0E7; border: 1px solid #E9CFAF; display: flex; flex-direction: column; gap: 9px;">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #A24815;">MANUAL OVERRIDE</span>
+        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #6B5646;">Settings keeps three choices &mdash; Auto, Always day, Always night. Auto is the default; a manual pick holds until it is changed back, never until the next sunrise.</p>
+      </div>
+
+      <div style="padding: 14px; border-radius: 12px; background: #FFFFFF; border: 1px solid #DCD7CE; display: flex; flex-direction: column; gap: 9px;">
+        <span style="font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: #6F6A61;">WHILE ARMING</span>
+        <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #5E5A53;">Hold the theme steady through the arming flow and the exit countdown. Repainting a full-screen countdown mid-tick reads as a fault.</p>
+      </div>
+    </section>
+
+  </div>
+</div>
+</body>
+</html>

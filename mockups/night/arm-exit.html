@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exit delay — Elk Ridge panel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=IBM+Plex+Sans:wght@400;500;600;700&amp;display=swap">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0B0C0E; font-family: 'IBM Plex Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    a:hover { color: inherit; }
+    @keyframes elkPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(224, 120, 60, 0.32); }
+      50% { box-shadow: 0 0 0 18px rgba(224, 120, 60, 0); }
+    }
+  </style>
+<style>
+  html, body { height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+</style>
+</head>
+<body>
+<div style="width: 800px; height: 480px; background: #17120D; color: #F4F2EE; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 26px 40px; overflow: hidden;">
+
+  <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.22em; color: #E0783C;">ARMING AWAY</span>
+
+  <div style="width: 156px; height: 156px; border-radius: 50%; border: 7px solid #E0783C; display: flex; align-items: center; justify-content: center; animation: elkPulse 1s ease-out infinite;">
+    <span style="font-family: 'IBM Plex Mono', monospace; font-size: 66px; font-weight: 500; line-height: 1; color: #F4F2EE;">42</span>
+  </div>
+
+  <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+    <span style="font-size: 32px; font-weight: 700; letter-spacing: -0.01em;">Leave now</span>
+    <span style="font-size: 16px; color: #C0B3A5;">Away mode arms in 42 seconds. Deck Slider bypassed.</span>
+  </div>
+
+  <div style="display: flex; gap: 16px;">
+    <a href="home.html" style="width: 230px; height: 66px; border-radius: 15px; border: 1px solid #4A3A2A; background: #221A13; color: #D8CCBF; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 600;">Cancel</a>
+    <a href="home.html" style="width: 230px; height: 66px; border-radius: 15px; background: #E0783C; color: #1B1208; display: flex; align-items: center; justify-content: center; gap: 10px;">
+      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 20 6v6c0 4.5-3.2 7.9-8 9-4.8-1.1-8-4.5-8-9V6l8-3Z"/></svg>
+      <span style="font-size: 18px; font-weight: 700;">Arm now</span>
+    </a>
+  </div>
+
+</div>
+</body>
+</html>

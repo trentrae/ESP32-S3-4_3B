@@ -1,0 +1,203 @@
+# =============================================================================
+# page_arm_code - design/screens.md "page_arm_code"
+#
+# NO TAB BAR. Two columns: context 300, keypad 444, 20px gap.
+#
+# There is no Enter key. The code commits on the last digit. A wrong code
+# clears the dots, shakes them once, decrements the attempt counter and
+# re-renders the attempts line.
+# =============================================================================
+
+- !include { file: _ground.yaml, vars: { n: "arm_code" } }
+
+# -----------------------------------------------------------------------------
+# Context column
+# -----------------------------------------------------------------------------
+- obj:
+    id: code_context
+    x: 18
+    y: 70
+    width: 300
+    height: 392
+    bg_opa: TRANSP
+    border_width: 0
+    pad_all: 0
+    layout:
+      type: FLEX
+      pad_row: 0
+      flex_flow: COLUMN
+      flex_align_cross: START
+    widgets:
+      - label:
+          id: code_kicker
+          text: "ARMING"
+          text_font: f_label
+          text_letter_space: 2
+          text_color: c_text_muted
+      - label:
+          id: code_mode
+          text: "Away"
+          text_font: f_headline
+          text_color: c_ember
+          margin_top: 6
+      - label:
+          id: code_hint
+          text: "Enter your ${code_length}-digit code. The system arms as soon as the last digit lands."
+          text_font: f_body
+          text_color: c_text_secondary
+          width: 300
+          height: 66
+          margin_top: 10
+          text_line_space: 7
+          long_mode: WRAP
+
+      # Six code dots. Filled dots are ember; empty ones are a 2px ring.
+      - obj:
+          id: code_dots
+          width: 300
+          height: 22
+          margin_top: 26
+          bg_opa: TRANSP
+          border_width: 0
+          pad_all: 0
+          layout:
+            type: FLEX
+            pad_column: 13
+            flex_flow: ROW
+            flex_align_track: CENTER
+            flex_align_cross: CENTER
+          widgets:
+            - obj: { id: dot1, width: 22, height: 22, radius: 11, bg_opa: TRANSP, border_color: c_dot_ring, border_width: 2, pad_all: 0 }
+            - obj: { id: dot2, width: 22, height: 22, radius: 11, bg_opa: TRANSP, border_color: c_dot_ring, border_width: 2, pad_all: 0 }
+            - obj: { id: dot3, width: 22, height: 22, radius: 11, bg_opa: TRANSP, border_color: c_dot_ring, border_width: 2, pad_all: 0 }
+            - obj: { id: dot4, width: 22, height: 22, radius: 11, bg_opa: TRANSP, border_color: c_dot_ring, border_width: 2, pad_all: 0 }
+            - obj: { id: dot5, width: 22, height: 22, radius: 11, bg_opa: TRANSP, border_color: c_dot_ring, border_width: 2, pad_all: 0 }
+            - obj: { id: dot6, width: 22, height: 22, radius: 11, bg_opa: TRANSP, border_color: c_dot_ring, border_width: 2, pad_all: 0 }
+
+      - obj:
+          id: code_spacer
+          width: 300
+          height: 0
+          flex_grow: 1
+          bg_opa: TRANSP
+          border_width: 0
+          pad_all: 0
+
+      - obj:
+          id: code_attempts_row
+          width: 300
+          height: 34
+          bg_opa: TRANSP
+          border_width: 0
+          pad_all: 0
+          layout:
+            type: FLEX
+            pad_column: 9
+            flex_flow: ROW
+            flex_align_track: CENTER
+            flex_align_cross: CENTER
+          widgets:
+            - label:
+                id: code_attempts_icon
+                text: "\U000F0341"
+                text_font: mdi_inline
+                text_color: c_text_muted
+            - label:
+                id: code_attempts
+                text: "Enter your code"
+                text_font: f_body
+                text_color: c_text_muted
+                flex_grow: 1
+
+      - button:
+          id: code_cancel
+          width: 300
+          height: 64
+          radius: 14
+          bg_color: c_btn_bg
+          border_color: c_border_strong
+          border_width: 1
+          pad_all: 0
+          pressed:
+            bg_color: c_card_pressed
+          on_click:
+            # Back to mode selection when arming, home when disarming.
+            - if:
+                condition:
+                  lambda: "return id(g_disarming);"
+                then:
+                  - script.execute: nav_home
+                else:
+                  - script.execute: nav_arm_mode
+          widgets:
+            - label:
+                id: code_cancel_tx
+                text: "Cancel"
+                text_font: f_row
+                text_color: c_btn_text
+                align: CENTER
+
+# -----------------------------------------------------------------------------
+# Keypad - 3 x 4, 140 x 89 keys, 12px gaps
+# -----------------------------------------------------------------------------
+- !include { file: _key.yaml, vars: { d: "1", x: "338", y: "70"  } }
+- !include { file: _key.yaml, vars: { d: "2", x: "490", y: "70"  } }
+- !include { file: _key.yaml, vars: { d: "3", x: "642", y: "70"  } }
+- !include { file: _key.yaml, vars: { d: "4", x: "338", y: "171" } }
+- !include { file: _key.yaml, vars: { d: "5", x: "490", y: "171" } }
+- !include { file: _key.yaml, vars: { d: "6", x: "642", y: "171" } }
+- !include { file: _key.yaml, vars: { d: "7", x: "338", y: "272" } }
+- !include { file: _key.yaml, vars: { d: "8", x: "490", y: "272" } }
+- !include { file: _key.yaml, vars: { d: "9", x: "642", y: "272" } }
+- !include { file: _key.yaml, vars: { d: "0", x: "490", y: "373" } }
+
+# Row 4: Clear and backspace are quiet buttons in the same footprint.
+- obj:
+    id: key_clear
+    x: 338
+    y: 373
+    width: 140
+    height: 89
+    bg_opa: TRANSP
+    border_color: c_key_border
+    border_width: 1
+    radius: 14
+    pad_all: 0
+    clickable: true
+    pressed:
+      bg_color: c_card_pressed
+      border_color: c_key_pressed_border
+    on_click:
+      - script.execute: code_clear
+    widgets:
+      - label:
+          id: key_clear_tx
+          text: "Clear"
+          text_font: f_body
+          text_color: c_text_muted
+          align: CENTER
+
+- obj:
+    id: key_back
+    x: 642
+    y: 373
+    width: 140
+    height: 89
+    bg_opa: TRANSP
+    border_color: c_key_border
+    border_width: 1
+    radius: 14
+    pad_all: 0
+    clickable: true
+    pressed:
+      bg_color: c_card_pressed
+      border_color: c_key_pressed_border
+    on_click:
+      - script.execute: code_backspace
+    widgets:
+      - label:
+          id: key_back_tx
+          text: "\U000F0B5C"
+          text_font: mdi_badge
+          text_color: c_text_muted
+          align: CENTER

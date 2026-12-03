@@ -1,0 +1,149 @@
+# =============================================================================
+# ui.yaml - the LVGL component: theme defaults, chrome, and the eight screens
+#
+# Seven pages for eight screens: page_countdown serves the exit delay, the
+# entry delay and the alarm, which screens.md specifies as one layout in three
+# colour sets.
+#
+# The header and tab bar live on top_layer rather than on each page, so they
+# exist once for all of them. packages/ui_scripts.yaml shows or hides them per
+# destination - which is also how the three task screens lose the tab bar.
+# =============================================================================
+
+lvgl:
+  displays:
+    - panel_display
+  touchscreens:
+    - panel_touch
+  # Set per board (${lvgl_buffer_size}). On the 4.3B:
+  # 12% -> ESPHome picks a 1/8 buffer, 96KB. Not a free choice: ESPHome tries
+  # INTERNAL memory first for any buffer of 1/4 or smaller ("small buffers go
+  # internal to improve performance"), and 800x480 at 1/4 is 192KB, which is
+  # not small. It fits - just - and then Wi-Fi, which sets up after the
+  # display, cannot get its 10 RX buffers and esp_wifi_init fails with
+  # ESP_ERR_NO_MEM. The panel comes up looking perfect and completely offline.
+  #
+  # 96KB internal keeps the rendering fast and leaves Wi-Fi room to breathe.
+  buffer_size: ${lvgl_buffer_size}
+  log_level: WARN
+  default_font: f_body
+  page_wrap: false
+
+  # LVGL's built-in theme adds borders, padding and its own accent to every
+  # widget. Flatten it, so a widget looks like exactly what its own config
+  # says and nothing else.
+  # Nothing on this panel scrolls, but LVGL will still draw a scrollbar the
+  # moment it thinks a child overflows - which a padded label always does. They
+  # show up as white slivers under buttons and along the bottom of the tab bar.
+  #
+  # `scrollbar_mode` is not honoured from a theme, so the scrollbar PART is
+  # styled away instead: zero width, fully transparent. That covers every
+  # widget including the ones on top_layer, which a per-page setting misses.
+  theme:
+    obj:
+      bg_color: c_card
+      bg_opa: COVER
+      border_width: 0
+      radius: 0
+      pad_all: 0
+      outline_width: 0
+      text_color: c_text_primary
+      scrollbar_mode: "OFF"
+      scrollable: false
+      scrollbar:
+        bg_opa: TRANSP
+        width: 0
+      # LVGL makes every obj clickable by default, so a layout container sitting
+      # inside a tappable card silently eats the tap - which is why the light
+      # cards only responded on the bare strip where the value label sits, and
+      # the whole rest of the card did nothing. Nothing is clickable here unless
+      # it says so.
+      clickable: false
+    label:
+      bg_opa: TRANSP
+      border_width: 0
+      pad_all: 0
+      text_color: c_text_primary
+      scrollbar_mode: "OFF"
+      scrollable: false
+      scrollbar:
+        bg_opa: TRANSP
+        width: 0
+    # `button` has no scrollbar part in ESPHome's schema, only the mode flag.
+    button:
+      bg_color: c_ember
+      bg_opa: COVER
+      border_width: 0
+      radius: 0
+      pad_all: 0
+      outline_width: 0
+      scrollbar_mode: "OFF"
+      scrollable: false
+    bar:
+      bg_color: c_track
+      border_width: 0
+      pad_all: 0
+    slider:
+      bg_color: c_track
+      border_width: 0
+      pad_all: 0
+
+  # design/flows.md: after 60s with no touch, return to Home - but never at
+  # task level. Someone standing at the keypad has not finished.
+  on_idle:
+    timeout: ${idle_return_home}s
+    then:
+      - if:
+          condition:
+            lambda: "return !id(g_in_task);"
+          then:
+            - script.execute: nav_home
+
+  top_layer:
+    widgets: !include ui/chrome.yaml
+
+  pages:
+    - id: page_home
+      scrollbar_mode: "OFF"
+      scrollable: false
+      widgets: !include ui/page_home.yaml
+
+    - id: page_doors
+      scrollbar_mode: "OFF"
+      scrollable: false
+      widgets: !include ui/page_doors.yaml
+
+    - id: page_lights
+      scrollbar_mode: "OFF"
+      scrollable: false
+      widgets: !include ui/page_lights.yaml
+
+    - id: page_climate
+      scrollbar_mode: "OFF"
+      scrollable: false
+      widgets: !include ui/page_climate.yaml
+
+    - id: page_activity
+      scrollbar_mode: "OFF"
+      scrollable: false
+      widgets: !include ui/page_activity.yaml
+
+    - id: page_arm_mode
+      scrollbar_mode: "OFF"
+      scrollable: false
+      widgets: !include ui/page_arm_mode.yaml
+
+    - id: page_arm_code
+      scrollbar_mode: "OFF"
+      scrollable: false
+      widgets: !include ui/page_arm_code.yaml
+
+    - id: page_sleep
+      scrollbar_mode: "OFF"
+      scrollable: false
+      widgets: !include ui/page_sleep.yaml
+
+    - id: page_countdown
+      scrollbar_mode: "OFF"
+      scrollable: false
+      widgets: !include ui/page_countdown.yaml

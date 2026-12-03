@@ -1,0 +1,137 @@
+# Builds the prebuilt Property Panel firmware for both boards and publishes
+# the web installer (installer/) to GitHub Pages.
+#
+#   pull request      build only, so a broken firmware shows up in review
+#   push to main      build and publish the installer
+#   tag v*            build, publish, and attach the binaries to a release
+#
+# One-time setup: Settings -> Pages -> Source: "GitHub Actions".
+name: Firmware
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # The version the firmware was developed and tested against.
+  ESPHOME_VERSION: "2026.9.0"
+
+jobs:
+  build:
+    name: Build ${{ matrix.board }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        board: ["4.3b", "7b"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.esphome
+            .esphome/platformio
+          key: esphome-${{ env.ESPHOME_VERSION }}-${{ matrix.board }}-${{ hashFiles('boards/**', 'packages/**', 'components/**') }}
+          restore-keys: esphome-${{ env.ESPHOME_VERSION }}-${{ matrix.board }}-
+
+      - name: Install ESPHome
+        run: pip install "esphome==${ESPHOME_VERSION}"
+
+      - name: Generated screens are current
+        run: python tools/scale_ui.py --check
+
+      # The device file fetches the component from GitHub so an adopted config
+      # works; build the checkout's own copy instead.
+      - name: Use the checkout's component
+        run: |
+          sed -e 's#  - source: github://trentrae/ESP32-S3-4_3B@main#  - source: { type: local, path: components }#' \
+              -e '/    refresh: 1d/d' \
+              property-panel-${{ matrix.board }}.yaml > ci-${{ matrix.board }}.yaml
+
+      - name: Compile
+        run: esphome compile ci-${{ matrix.board }}.yaml
+
+      - name: Collect binaries
+        run: |
+          mkdir -p out
+          cp .esphome/build/property-panel/build/firmware.factory.bin out/property-panel-${{ matrix.board }}.factory.bin
+          cp .esphome/build/property-panel/build/firmware.ota.bin out/property-panel-${{ matrix.board }}.ota.bin
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware-${{ matrix.board }}
+          path: out/
+
+  installer:
+    name: Publish installer
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: firmware-*
+          merge-multiple: true
+          path: site/
+
+      - name: Assemble site
+        run: |
+          VERSION=$(sed -n 's/^  panel_version: "\(.*\)"/\1/p' packages/core.yaml)
+          cp installer/index.html site/index.html
+          for board in 4.3b 7b; do
+            case $board in
+              4.3b) label='4.3" (800 x 480)';;
+              7b) label='7" (1024 x 600)';;
+            esac
+            cat > site/manifest-$board.json <<EOF
+          {
+            "name": "Property Panel $label",
+            "version": "$VERSION",
+            "new_install_prompt_erase": true,
+            "new_install_improv_wait_time": 20,
+            "builds": [
+              {
+                "chipFamily": "ESP32-S3",
+                "parts": [{ "path": "property-panel-$board.factory.bin", "offset": 0 }]
+              }
+            ]
+          }
+          EOF
+          done
+          sed -i "s/__VERSION__/$VERSION/" site/index.html
+          ls -la site
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            site/*.bin

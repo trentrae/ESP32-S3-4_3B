@@ -3,7 +3,7 @@
 
     design/tokens.json     the source of truth
     packages/theme.yaml    the night palette as ESPHome color: ids (build time)
-    include/panel.h        both palettes as uint32 tables (runtime)
+    components/property_panel/panel.h        both palettes as uint32 tables (runtime)
 
 The duplication is forced: a widget definition needs a literal colour at build
 time, and a colour chosen at runtime needs to know which theme is live. What is
@@ -26,14 +26,14 @@ ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.
 def main() -> int:
     tokens = json.load(open(f"{ROOT}/design/tokens.json", encoding="utf-8"))
     yaml_txt = open(f"{ROOT}/packages/theme.yaml", encoding="utf-8").read()
-    hdr = open(f"{ROOT}/include/panel.h", encoding="utf-8").read()
+    hdr = open(f"{ROOT}/components/property_panel/panel.h", encoding="utf-8").read()
 
     build = dict(re.findall(r'id:\s*c_([a-z_0-9]+),\s*hex:\s*"([0-9A-Fa-f]{6})"', yaml_txt))
 
     def table(name):
         m = re.search(rf"static const uint32_t {name}\[ROLE_COUNT\] = \{{(.*?)\n\}};", hdr, re.S)
         if not m:
-            raise SystemExit(f"could not find the {name} table in include/panel.h")
+            raise SystemExit(f"could not find the {name} table in components/property_panel/panel.h")
         return {r.lower(): v.upper()
                 for r, v in re.findall(r"/\*\s*([A-Z_]+)\s*\*/\s*0x([0-9A-Fa-f]{6})", m.group(1))}
 

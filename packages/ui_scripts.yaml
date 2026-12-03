@@ -124,9 +124,9 @@ script:
   # ===========================================================================
   # Slots this property does not have
   #
-  # Runs once at boot, before the first refresh. Every slot is a real widget,
-  # so a property with fewer doors, lights or zones points the spare ones at
-  # none.unused (see panel::slot_used) and this hides them:
+  # Runs whenever a configuration is applied - at boot from flash, and again
+  # each time Home Assistant sends one - so it must both hide and un-hide.
+  # Every slot is a real widget; the integration decides which are used:
   #
   #   lights, climate zones, the propane tile - they sit in flex containers,
   #     so hiding one is enough; the rest close up or widen on their own.
@@ -135,29 +135,43 @@ script:
   #   the CLIMATE tab - dropped when there are no zones, and the remaining
   #     tabs are spread evenly across the bar.
   #
-  # Positions are read off the widgets rather than written here, so the same
-  # script works at 800 x 480 and at 1024 x 600.
+  # Grid and tab positions are read off the widgets the first time through and
+  # kept, so the same script works at 800 x 480 and at 1024 x 600 and a second
+  # run starts from the drawn layout, not from the last packed one.
   #
-  # Showing or hiding is a layout fact, fixed for the life of the firmware -
-  # not a state decision - which is why it lives here and not in a refresh.
+  # Which slots exist is a layout fact, not a state decision - which is why it
+  # lives here and not in a refresh.
   # ===========================================================================
   - id: layout_slots
     then:
       - lambda: |-
-          // --- doors: pack the used cards into the first grid cells ---------
+          static bool captured = false;
+          static int32_t gx[4], gy[4], tx[6], tw[6], ty;
           lv_obj_t *cards[4] = {id(door1_card), id(door2_card), id(door3_card), id(door4_card)};
-          int32_t gx[4], gy[4];
-          for (int i = 0; i < 4; i++) {
-            lv_obj_update_layout(cards[i]);
-            gx[i] = lv_obj_get_x(cards[i]);
-            gy[i] = lv_obj_get_y(cards[i]);
+          lv_obj_t *tabs[6] = {id(tab1), id(tab2), id(tab3), id(tab4), id(tab5), id(tab6)};
+          if (!captured) {
+            for (int i = 0; i < 4; i++) {
+              lv_obj_update_layout(cards[i]);
+              gx[i] = lv_obj_get_x(cards[i]);
+              gy[i] = lv_obj_get_y(cards[i]);
+            }
+            lv_obj_update_layout(id(tabbar));
+            for (int i = 0; i < 6; i++) {
+              tx[i] = lv_obj_get_x(tabs[i]);
+              tw[i] = lv_obj_get_width(tabs[i]);
+            }
+            ty = lv_obj_get_y(tabs[0]);
+            captured = true;
           }
+
+          // --- doors: pack the used cards into the first grid cells ---------
           int cell = 0;
           for (int i = 0; i < 4; i++) {
             if (!id(g_door_used)[i]) {
               lv_obj_add_flag(cards[i], LV_OBJ_FLAG_HIDDEN);
               continue;
             }
+            lv_obj_clear_flag(cards[i], LV_OBJ_FLAG_HIDDEN);
             lv_obj_set_pos(cards[i], gx[cell], gy[cell]);
             cell++;
           }
@@ -166,38 +180,74 @@ script:
           lv_obj_t *lights[12] = {id(light1_card), id(light2_card), id(light3_card), id(light4_card),
                                   id(light5_card), id(light6_card), id(light7_card), id(light8_card),
                                   id(light9_card), id(light10_card), id(light11_card), id(light12_card)};
-          for (int i = 0; i < 12; i++)
-            if (!(id(g_light_used) & (1 << i)))
-              lv_obj_add_flag(lights[i], LV_OBJ_FLAG_HIDDEN);
+          for (int i = 0; i < 12; i++) {
+            if (id(g_light_used) & (1 << i)) lv_obj_clear_flag(lights[i], LV_OBJ_FLAG_HIDDEN);
+            else lv_obj_add_flag(lights[i], LV_OBJ_FLAG_HIDDEN);
+          }
 
           // --- climate zones, and the tab if there are none -------------------
           lv_obj_t *zones[3] = {id(cz1_card), id(cz2_card), id(cz3_card)};
           int zones_used = 0;
           for (int i = 0; i < 3; i++) {
-            if (id(g_climate_used)[i]) zones_used++;
-            else lv_obj_add_flag(zones[i], LV_OBJ_FLAG_HIDDEN);
+            if (id(g_climate_used)[i]) {
+              zones_used++;
+              lv_obj_clear_flag(zones[i], LV_OBJ_FLAG_HIDDEN);
+            } else {
+              lv_obj_add_flag(zones[i], LV_OBJ_FLAG_HIDDEN);
+            }
           }
-          if (zones_used == 0) {
-            lv_obj_t *tabs[6] = {id(tab1), id(tab2), id(tab3), id(tab4), id(tab5), id(tab6)};
+          if (zones_used > 0) {
+            lv_obj_clear_flag(id(tab5), LV_OBJ_FLAG_HIDDEN);
+            for (int i = 0; i < 6; i++) {
+              lv_obj_set_pos(tabs[i], tx[i], ty);
+              lv_obj_set_width(tabs[i], tw[i]);
+            }
+          } else {
             lv_obj_add_flag(id(tab5), LV_OBJ_FLAG_HIDDEN);
-            lv_obj_update_layout(id(tabbar));
             const int32_t bar_w = lv_obj_get_width(id(tabbar));
-            const int32_t tab_y = lv_obj_get_y(id(tab1));
             const int shown = 5;
             int k = 0;
             for (int i = 0; i < 6; i++) {
               if (i == 4) continue;
               const int32_t x0 = (int32_t) (k * bar_w / shown);
               const int32_t x1 = (int32_t) ((k + 1) * bar_w / shown);
-              lv_obj_set_pos(tabs[i], x0, tab_y);
+              lv_obj_set_pos(tabs[i], x0, ty);
               lv_obj_set_width(tabs[i], x1 - x0);
               k++;
             }
           }
 
           // --- propane --------------------------------------------------------
-          if (!panel::slot_used("${propane_inches}"))
-            lv_obj_add_flag(id(tile_propane), LV_OBJ_FLAG_HIDDEN);
+          if (id(g_cfg).has_propane) lv_obj_clear_flag(id(tile_propane), LV_OBJ_FLAG_HIDDEN);
+          else lv_obj_add_flag(id(tile_propane), LV_OBJ_FLAG_HIDDEN);
+
+  # Every label that used to be a substitution baked in at compile time.
+  - id: apply_labels
+    then:
+      - lambda: |-
+          const panel::Config &c = id(g_cfg);
+          lv_label_set_text(id(hdr_name), c.property);
+
+          lv_obj_t *dn[4] = {id(door1_name), id(door2_name), id(door3_name), id(door4_name)};
+          for (int i = 0; i < panel::DOORS; i++) lv_label_set_text(dn[i], c.door_name[i]);
+
+          lv_obj_t *ln[12] = {id(light1_name), id(light2_name), id(light3_name), id(light4_name),
+                              id(light5_name), id(light6_name), id(light7_name), id(light8_name),
+                              id(light9_name), id(light10_name), id(light11_name), id(light12_name)};
+          for (int i = 0; i < panel::LIGHTS; i++) lv_label_set_text(ln[i], c.light_name[i]);
+
+          lv_obj_t *cn[3] = {id(cz1_name), id(cz2_name), id(cz3_name)};
+          for (int i = 0; i < panel::ZONES; i++) lv_label_set_text(cn[i], c.climate_name[i]);
+
+          char buf[96];
+          snprintf(buf, sizeof(buf),
+                   "Enter your %d-digit code. The system arms as soon as the last digit lands.",
+                   c.code_length);
+          lv_label_set_text(id(code_hint), buf);
+          snprintf(buf, sizeof(buf), "Exit delay %d s", c.exit_delay_stay);
+          lv_label_set_text(id(mode1_pill), buf);
+          // mode2 (Away) is relabelled by refresh_arm_mode, which knows
+          // whether it is blocked.
 
   # ===========================================================================
   # Tab bar state
@@ -279,18 +329,20 @@ script:
           // saying "is open" about it is the same lie as saying "is closed".
           int not_clear = 0, n_open = 0, n_quiet = 0;
           std::string first_open, first_quiet;
-          const char *dn[4] = {"${door1_name}", "${door2_name}", "${door3_name}", "${door4_name}"};
+          const panel::Config &cfg = id(g_cfg);
+          const int zones = cfg.zone_count;
           for (int i = 0; i < 4; i++) {
             if (!id(g_door_used)[i]) continue;
+            const char *dn_i = cfg.door_name[i];
             const int s = id(g_door_contact)[i] ? panel::DOOR_OPEN : id(g_door_state)[i];
             if (s == panel::DOOR_SECURE) continue;
             not_clear++;
             if (s == panel::DOOR_UNKNOWN) {
               n_quiet++;
-              if (first_quiet.empty()) first_quiet = dn[i];
+              if (first_quiet.empty()) first_quiet = dn_i;
             } else {
               n_open++;
-              if (first_open.empty()) first_open = dn[i];
+              if (first_open.empty()) first_open = dn_i;
             }
           }
 
@@ -305,24 +357,29 @@ script:
                                               panel::clock_at(id(g_last_event_at)) + "."; break;
             default: {
               char buf[128];
-              if (id(g_api_down_since) != 0) {
+              if (cfg.protocol == 0) {
+                // Never configured: say so, and say where that happens,
+                // rather than reporting zones the panel has never been told about.
+                sub = "Not set up yet. Add Property Panel in Home Assistant to choose what this panel shows.";
+              } else if (id(g_api_down_since) != 0) {
                 // Same lie, one level up: the zones are not faulted, the panel
                 // simply cannot see them. Say which, and say what still works -
                 // the keypad and the state machine are local and unaffected.
                 sub = "Home Assistant unreachable. Zone state unknown; the keypad still works.";
               } else if (not_clear == 0) {
-                sub = "All ${zone_count} zones clear. Ready to arm.";
+                snprintf(buf, sizeof(buf), "All %d zones clear. Ready to arm.", zones);
+                sub = buf;
               } else if (n_open > 0) {
-                snprintf(buf, sizeof(buf), "%d of ${zone_count} clear. %s is open.",
-                         ${zone_count} - not_clear, first_open.c_str());
+                snprintf(buf, sizeof(buf), "%d of %d clear. %s is open.",
+                         zones - not_clear, zones, first_open.c_str());
                 sub = buf;
               } else if (n_quiet == 1) {
-                snprintf(buf, sizeof(buf), "%d of ${zone_count} clear. %s is not reporting.",
-                         ${zone_count} - not_clear, first_quiet.c_str());
+                snprintf(buf, sizeof(buf), "%d of %d clear. %s is not reporting.",
+                         zones - not_clear, zones, first_quiet.c_str());
                 sub = buf;
               } else {
-                snprintf(buf, sizeof(buf), "%d of ${zone_count} clear. %d sensors are not reporting.",
-                         ${zone_count} - not_clear, n_quiet);
+                snprintf(buf, sizeof(buf), "%d of %d clear. %d sensors are not reporting.",
+                         zones - not_clear, zones, n_quiet);
                 sub = buf;
               }
             }
@@ -349,13 +406,13 @@ script:
 
           // --- outside temperature -------------------------------------------
           // No alarm state: the value stays text_primary whatever it reads.
-          if (id(outside_temp_sensor).has_state())
-            lv_label_set_text(id(temp_value), panel::one_dp(id(outside_temp_sensor).state).c_str());
+          if (panel::has_value(id(g_outside)))
+            lv_label_set_text(id(temp_value), panel::one_dp(id(g_outside)).c_str());
           else
             lv_label_set_text(id(temp_value), "--");
-          if (id(outside_feels_sensor).has_state())
+          if (panel::has_value(id(g_feels)))
             lv_label_set_text(id(temp_feels),
-              ("Feels " + panel::whole(id(outside_feels_sensor).state) + "\xC2\xB0").c_str());
+              ("Feels " + panel::whole(id(g_feels)) + "\xC2\xB0").c_str());
           else
             lv_label_set_text(id(temp_feels), "");
 
@@ -364,11 +421,11 @@ script:
           // Three bands - green, amber at 30, red at 15 - so the tile answers
           // "do I need to do something about this" without a reorder figure
           // printed next to it.
-          if (id(propane_pct).has_state()) {
-            float p = id(propane_pct).state;
+          if (panel::has_value(id(g_propane))) {
+            float p = id(g_propane);
             lv_label_set_text(id(prop_value), panel::pct(p).c_str());
-            int prole = (p <= ${propane_red_at})   ? panel::RED
-                      : (p <= ${propane_amber_at}) ? panel::AMBER
+            int prole = (p <= cfg.propane_red)   ? panel::RED
+                      : (p <= cfg.propane_amber) ? panel::AMBER
                                                    : panel::GREEN;
             lv_obj_set_style_text_color(id(prop_value), lv_color_hex(panel::col(prole)), LV_PART_MAIN);
             lv_bar_set_value(id(prop_bar), (int) p, LV_ANIM_OFF);
@@ -377,13 +434,8 @@ script:
             lv_label_set_text(id(prop_value), "--");
             lv_bar_set_value(id(prop_bar), 0, LV_ANIM_OFF);
           }
-          if (id(propane_in).has_state() && id(propane_t).has_state()) {
-            std::string m = panel::one_dp(id(propane_in).state) + " in \xC2\xB7 " +
-                            panel::one_dp(id(propane_t).state) + "\xC2\xB0";
-            lv_label_set_text(id(prop_meta), m.c_str());
-          } else {
-            lv_label_set_text(id(prop_meta), "");
-          }
+          // Formatted by the integration, which knows the sensor's units.
+          lv_label_set_text(id(prop_meta), id(g_propane_meta).c_str());
 
           // --- doors & garage tile --------------------------------------------
           // An ATTENTION state: the whole card tints, because something needs a
@@ -442,13 +494,12 @@ script:
           lv_obj_t *chips[4] = {id(door1_chip), id(door2_chip), id(door3_chip), id(door4_chip)};
           lv_obj_t *subs[4]  = {id(door1_sub), id(door2_sub), id(door3_sub), id(door4_sub)};
           lv_obj_t *btns[4]  = {id(door1_btn), id(door2_btn), id(door3_btn), id(door4_btn)};
-          const char *kinds[4] = {"${door1_kind}", "${door2_kind}", "${door3_kind}", "${door4_kind}"};
 
           int secure_n = 0, unknown_n = 0, open_n = 0;
           time_t now = id(ha_time).now().timestamp;
 
           for (int i = 0; i < 4; i++) {
-            // An unused slot is hidden once at boot by layout_slots; it is
+            // An unused slot is hidden by layout_slots; it is
             // neither drawn nor counted.
             if (!id(g_door_used)[i]) continue;
 
@@ -457,7 +508,7 @@ script:
             // alarm panel exists to report.
             const bool wide_open = id(g_door_contact)[i];
             const int s = wide_open ? panel::DOOR_OPEN : id(g_door_state)[i];
-            const int k = panel::kind_id(kinds[i]);
+            const int k = id(g_cfg).door_kind[i];
             const int role = panel::door_role(s);
             const lv_color_t c = lv_color_hex(panel::col(role));
 
@@ -567,7 +618,7 @@ script:
           const bool editing = id(g_lights_edit);
           int on_count = 0, kept = 0;
           for (int i = 0; i < 12; i++) {
-            // Unused slots are hidden once at boot by layout_slots, and the
+            // Unused slots are hidden by layout_slots, and the
             // flex grid closes up around them.
             if (!(id(g_light_used) & (1 << i))) continue;
             const bool on = id(g_light_on)[i];
@@ -727,9 +778,6 @@ script:
           lv_obj_t *t_heat[3] = {id(cz1_m_heat_tx), id(cz2_m_heat_tx), id(cz3_m_heat_tx)};
           lv_obj_t *t_cool[3] = {id(cz1_m_cool_tx), id(cz2_m_cool_tx), id(cz3_m_cool_tx)};
 
-          esphome::text_sensor::TextSensor *modes[3]   = {id(climate1_mode), id(climate2_mode), id(climate3_mode)};
-          esphome::text_sensor::TextSensor *actions[3] = {id(climate1_action), id(climate2_action), id(climate3_action)};
-          esphome::sensor::Sensor *currents[3]         = {id(climate1_current), id(climate2_current), id(climate3_current)};
 
           const lv_color_t primary   = lv_color_hex(panel::col(panel::TEXT_PRIMARY));
           const lv_color_t secondary = lv_color_hex(panel::col(panel::TEXT_SECONDARY));
@@ -739,11 +787,12 @@ script:
 
           for (int i = 0; i < 3; i++) {
             if (!id(g_climate_used)[i]) continue;
-            const std::string mode = modes[i]->has_state() ? modes[i]->state : "";
-            const std::string act  = actions[i]->has_state() ? actions[i]->state : "";
+            const std::string &mode = id(g_climate_mode)[i];
+            const std::string &act  = id(g_climate_action)[i];
+            const float current = id(g_climate_current)[i];
 
             lv_label_set_text(nows[i],
-              currents[i]->has_state() ? panel::whole(currents[i]->state).c_str() : "--");
+              panel::has_value(current) ? panel::whole(current).c_str() : "--");
             lv_label_set_text(sets[i],
               id(g_climate_setpoint)[i] > 0 ? panel::whole(id(g_climate_setpoint)[i]).c_str() : "--");
 
@@ -818,8 +867,8 @@ script:
           lv_obj_set_style_text_color(id(climate_title), primary, LV_PART_MAIN);
           // The outside reading belongs here too - "should I open a window" is
           // the same question as "should I change the setpoint".
-          if (id(outside_temp_sensor).has_state()) {
-            std::string o = "Outside " + panel::whole(id(outside_temp_sensor).state) + "\xC2\xB0";
+          if (panel::has_value(id(g_outside))) {
+            std::string o = "Outside " + panel::whole(id(g_outside)) + "\xC2\xB0";
             lv_label_set_text(id(climate_outside), o.c_str());
           } else {
             lv_label_set_text(id(climate_outside), "");
@@ -855,10 +904,10 @@ script:
           // not rendered - do not render an empty reassurance.
           std::string names[4];
           int n = 0;
-          const char *dn[4] = {"${door1_name}", "${door2_name}", "${door3_name}", "${door4_name}"};
           for (int i = 0; i < 4; i++)
             if (id(g_door_used)[i] &&
-                (id(g_door_state)[i] != panel::DOOR_SECURE || id(g_door_contact)[i])) names[n++] = dn[i];
+                (id(g_door_state)[i] != panel::DOOR_SECURE || id(g_door_contact)[i]))
+              names[n++] = id(g_cfg).door_name[i];
 
           // Away REFUSES rather than bypasses - the opposite of the design
           // package's default, chosen deliberately. Away means nobody is home,
@@ -883,7 +932,9 @@ script:
             lv_color_hex(panel::col(blocked ? panel::BTN_BG : panel::EMBER_TINT_BG)), LV_PART_MAIN);
           lv_obj_set_style_text_color(id(mode2_pill),
             lv_color_hex(panel::col(blocked ? panel::TEXT_DISABLED : panel::AWAY_PILL_TEXT)), LV_PART_MAIN);
-          lv_label_set_text(id(mode2_pill), blocked ? "Unavailable" : "Exit delay ${exit_delay_away} s");
+          char pill[32];
+          snprintf(pill, sizeof(pill), "Exit delay %d s", id(g_cfg).exit_delay_away);
+          lv_label_set_text(id(mode2_pill), blocked ? "Unavailable" : pill);
 
           if (n == 0) {
             lv_obj_add_flag(id(arm_bypass_row), LV_OBJ_FLAG_HIDDEN);
@@ -1027,107 +1078,39 @@ script:
 
   # ===========================================================================
   # Actions
+  #
+  # The panel decides WHAT the button means - lock, unlock, open, close or
+  # refresh - from the card's state and kind; the integration knows which
+  # entity that is and calls it. docs/PROTOCOL.md.
   # ===========================================================================
-  # Every branch is a static action with a templated entity_id, which is the
-  # only form ESPHome will accept - the action name itself cannot be a lambda.
   - id: door_action
     parameters:
       idx: int
     then:
-      # Retry - ask Home Assistant to refresh the entity. For a sensor that is
-      # not reporting, that IS the next move, which is why the card offers it
-      # instead of the word "Unknown" on its own.
-      - if:
-          condition:
-            lambda: |-
-              int s = id(g_door_state)[idx];
-              return s == panel::DOOR_UNKNOWN || s == panel::DOOR_JAMMED;
-          then:
-            - homeassistant.action:
-                action: homeassistant.update_entity
-                data_template:
-                  entity_id: "{{ ent }}"
-                variables:
-                  ent: !lambda |-
-                    const char *ents[4] = {"${door1_entity}", "${door2_entity}", "${door3_entity}", "${door4_entity}"};
-                    return std::string(ents[idx]);
-          else:
-            - if:
-                condition:
-                  lambda: |-
-                    const char *k[4] = {"${door1_kind}", "${door2_kind}", "${door3_kind}", "${door4_kind}"};
-                    return panel::kind_id(k[idx]) == panel::KIND_LOCK;
-                then:
-                  - if:
-                      condition:
-                        lambda: "return id(g_door_state)[idx] == panel::DOOR_SECURE;"
-                      then:
-                        - homeassistant.action:
-                            action: lock.unlock
-                            data_template:
-                              entity_id: "{{ ent }}"
-                            variables:
-                              ent: !lambda |-
-                                const char *e[4] = {"${door1_entity}", "${door2_entity}", "${door3_entity}", "${door4_entity}"};
-                                return std::string(e[idx]);
-                      else:
-                        - homeassistant.action:
-                            action: lock.lock
-                            data_template:
-                              entity_id: "{{ ent }}"
-                            variables:
-                              ent: !lambda |-
-                                const char *e[4] = {"${door1_entity}", "${door2_entity}", "${door3_entity}", "${door4_entity}"};
-                                return std::string(e[idx]);
-                else:
-                  - if:
-                      condition:
-                        lambda: |-
-                          const char *k[4] = {"${door1_kind}", "${door2_kind}", "${door3_kind}", "${door4_kind}"};
-                          return panel::kind_id(k[idx]) == panel::KIND_COVER;
-                      then:
-                        - if:
-                            condition:
-                              lambda: "return id(g_door_state)[idx] == panel::DOOR_SECURE;"
-                            then:
-                              - homeassistant.action:
-                                  action: cover.open_cover
-                                  data_template:
-                                    entity_id: "{{ ent }}"
-                                  variables:
-                                    ent: !lambda |-
-                                      const char *e[4] = {"${door1_entity}", "${door2_entity}", "${door3_entity}", "${door4_entity}"};
-                                      return std::string(e[idx]);
-                            else:
-                              - homeassistant.action:
-                                  action: cover.close_cover
-                                  data_template:
-                                    entity_id: "{{ ent }}"
-                                  variables:
-                                    ent: !lambda |-
-                                      const char *e[4] = {"${door1_entity}", "${door2_entity}", "${door3_entity}", "${door4_entity}"};
-                                      return std::string(e[idx]);
-                      else:
-                        # A bare contact sensor has nothing to actuate. Refresh
-                        # it rather than leaving the button dead.
-                        - homeassistant.action:
-                            action: homeassistant.update_entity
-                            data_template:
-                              entity_id: "{{ ent }}"
-                            variables:
-                              ent: !lambda |-
-                                const char *e[4] = {"${door1_entity}", "${door2_entity}", "${door3_entity}", "${door4_entity}"};
-                                return std::string(e[idx]);
+      - script.execute:
+          id: send_door
+          idx: !lambda "return idx;"
+          command: !lambda |-
+            const int s = id(g_door_state)[idx];
+            const int k = id(g_cfg).door_kind[idx];
+            // Retry - for a sensor that is not reporting, asking Home
+            // Assistant to refresh it IS the next move, which is why the card
+            // offers it instead of the word "Unknown" on its own.
+            if (s == panel::DOOR_UNKNOWN || s == panel::DOOR_JAMMED) return std::string("refresh");
+            if (k == panel::KIND_LOCK) return std::string(s == panel::DOOR_SECURE ? "unlock" : "lock");
+            if (k == panel::KIND_COVER) return std::string(s == panel::DOOR_SECURE ? "open" : "close");
+            // A bare contact sensor has nothing to actuate. Refresh it rather
+            // than leaving the button dead.
+            return std::string("refresh");
 
   - id: lock_all
     then:
-      - homeassistant.action:
-          action: lock.lock
+      - homeassistant.event:
+          event: esphome.property_panel
           data:
-            entity_id: "${all_locks}"
+            action: lock_all
       - script.execute:
           id: log_event
           text: "Lock all requested"
           src: "Panel"
           cat: 2
-

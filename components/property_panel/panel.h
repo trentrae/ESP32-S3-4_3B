@@ -10,6 +10,7 @@
 #include <string>
 #include <cstdio>
 #include <cstring>
+#include <cstdint>
 #include "esphome/core/time.h"
 
 namespace panel {
@@ -185,21 +186,80 @@ inline int unknown() { return AMBER; }
 inline int alarm() { return RED; }
 inline int automation() { return BLUE; }
 
-// --- unused slots -------------------------------------------------------------
-// Every door, light and climate slot, and the propane tile, is a fixed widget.
-// A property with fewer of them points the spare slot at the placeholder
-// entity below, and the slot is then not drawn and not counted - rather than
-// sitting on the amber "not reporting" face forever, which is what a real
-// entity that never reports gets.
+// ============================================================================
+// Configuration pushed by Home Assistant
 //
-// It has to be a syntactically valid entity id, because ESPHome validates
-// every homeassistant platform's entity_id at compile time. Home Assistant
-// simply never sends anything for it.
-static const char *const UNUSED_ENTITY = "none.unused";
+// One firmware runs at every property. Which doors, lights and zones a house
+// has, what they are called, and the handful of numbers that used to be
+// substitutions all arrive from the Property Panel integration in pp_config
+// (docs/PROTOCOL.md) and are kept here.
+//
+// It is a plain struct of fixed arrays so ESPHome can restore it from flash
+// as a global: the panel boots into the last layout it was given, with the
+// right names on the right cards, before Home Assistant has said a word.
+// ============================================================================
+static const int PROTOCOL = 1;          // docs/PROTOCOL.md - bump with the integration
+static const int NAME_LEN = 24;         // 23 bytes + NUL
+static const int DOORS = 4;
+static const int LIGHTS = 12;
+static const int ZONES = 3;
+static const int8_t KIND_UNUSED = -1;
 
-inline bool slot_used(const char *entity) {
-  return std::strcmp(entity, UNUSED_ENTITY) != 0;
+struct Config {
+  uint16_t protocol;                    // 0 = never configured
+  char property[NAME_LEN];
+  char door_name[DOORS][NAME_LEN];
+  int8_t door_kind[DOORS];              // KIND_LOCK / CONTACT / COVER / UNUSED
+  char light_name[LIGHTS][NAME_LEN];
+  char climate_name[ZONES][NAME_LEN];
+  uint8_t code_length;
+  uint8_t zone_count;
+  uint16_t exit_delay_stay;
+  uint16_t exit_delay_away;
+  uint16_t idle_return;                 // seconds
+  uint16_t sleep_after;                 // seconds, 0 = never
+  bool sleep_backlight;
+  uint16_t stale_after;                 // seconds without HA before doors go UNKNOWN
+  int16_t climate_min;
+  int16_t climate_max;
+  bool has_propane;
+  uint8_t propane_amber;
+  uint8_t propane_red;
+  uint16_t lux_day;
+  uint16_t lux_night;
+};
+
+// What an unconfigured panel uses: the old substitution defaults, and no slots.
+inline Config default_config() {
+  Config c{};
+  c.protocol = 0;
+  std::strncpy(c.property, "PROPERTY PANEL", NAME_LEN - 1);
+  for (int i = 0; i < DOORS; i++) c.door_kind[i] = KIND_UNUSED;
+  c.code_length = 6;
+  c.zone_count = 0;
+  c.exit_delay_stay = 30;
+  c.exit_delay_away = 60;
+  c.idle_return = 60;
+  c.sleep_after = 180;
+  c.sleep_backlight = true;
+  c.stale_after = 900;
+  c.climate_min = 55;
+  c.climate_max = 85;
+  c.has_propane = false;
+  c.propane_amber = 30;
+  c.propane_red = 15;
+  c.lux_day = 80;
+  c.lux_night = 40;
+  return c;
 }
+
+inline void set_name(char *dst, const std::string &src) {
+  std::strncpy(dst, src.c_str(), NAME_LEN - 1);
+  dst[NAME_LEN - 1] = '\0';
+}
+
+// A float that Home Assistant sends as "no value" (docs/PROTOCOL.md).
+inline bool has_value(float v) { return v > -999.0f; }
 
 // --- door states ------------------------------------------------------------
 static const int DOOR_SECURE = 0;
@@ -281,6 +341,15 @@ inline const char *ha_arm_mode(int mode) {
     case MODE_STAY: return "armed_home";
     case MODE_NIGHT: return "armed_night";
     default: return "armed_away";
+  }
+}
+
+// The `mode` field of the arm / arm_now events (docs/PROTOCOL.md).
+inline const char *event_arm_mode(int mode) {
+  switch (mode) {
+    case MODE_STAY: return "home";
+    case MODE_NIGHT: return "night";
+    default: return "away";
   }
 }
 

@@ -42,7 +42,7 @@
           margin_top: 6
       - label:
           id: code_hint
-          text: "Enter your ${code_length}-digit code. The system arms as soon as the last digit lands."
+          text: ""                     # set from the configuration (code length)
           text_font: f_body
           text_color: c_text_secondary
           width: 300

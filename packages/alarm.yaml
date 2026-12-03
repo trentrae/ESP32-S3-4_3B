@@ -22,7 +22,7 @@
 #     powered, or even present.
 #
 # The countdown shown during arming and entry is a LOCAL DISPLAY TIMER seeded
-# from Alarmo's `delay` attribute. Alarmo remains the authority on when the
+# from Alarmo's `delay` attribute, which the integration forwards. Alarmo remains the authority on when the
 # delay actually expires; the panel is just drawing the number.
 # =============================================================================
 
@@ -102,26 +102,11 @@ globals:
 
 # =============================================================================
 # Reading Alarmo
+#
+# State and the running delay arrive in pp_alarm (packages/link.yaml), which
+# seeds g_countdown and calls alarm_ingest below. The alarm entity itself is
+# chosen in the Property Panel integration.
 # =============================================================================
-
-text_sensor:
-  - platform: homeassistant
-    id: ha_alarm_raw
-    entity_id: ${alarm_panel}
-    internal: true
-    on_value:
-      - script.execute: { id: alarm_ingest, raw: !lambda "return x;" }
-
-sensor:
-  # Alarmo publishes the running delay while arming or pending. It is the
-  # total, not a tick, so the panel counts down from it locally.
-  - platform: homeassistant
-    id: ha_alarm_delay
-    entity_id: ${alarm_panel}
-    attribute: delay
-    internal: true
-    on_value:
-      - lambda: "id(g_countdown) = (int) x;"
 
 script:
   - id: alarm_ingest
@@ -246,11 +231,11 @@ script:
       - lambda: |-
           if (id(g_code_pending)) return;
           id(g_code_rejected) = false;
-          if (id(g_code).size() < ${code_length}) id(g_code) += ('0' + d);
+          if (id(g_code).size() < id(g_cfg).code_length) id(g_code) += ('0' + d);
       - script.execute: refresh_code
       - if:
           condition:
-            lambda: "return id(g_code).size() >= ${code_length};"
+            lambda: "return id(g_code).size() >= id(g_cfg).code_length;"
           then:
             - script.execute: submit_code
 
@@ -270,31 +255,24 @@ script:
     then:
       - lambda: "id(g_code_pending) = true;"
       - script.execute: refresh_code
+      # The integration turns these into alarmo.arm, or the standard
+      # alarm_control_panel actions if the alarm is not Alarmo's.
       - if:
           condition:
             lambda: "return id(g_disarming);"
           then:
-            - homeassistant.action:
-                action: alarm_control_panel.alarm_disarm
+            - homeassistant.event:
+                event: esphome.property_panel
                 data:
-                  entity_id: ${alarm_panel}
-                data_template:
-                  code: "{{ c }}"
-                variables:
-                  c: !lambda "return id(g_code);"
+                  action: disarm
+                  code: !lambda "return id(g_code);"
           else:
-            # alarmo.arm carries the mode, so one call covers all three cards.
-            # Swap to alarm_control_panel.alarm_arm_* if you are not on Alarmo.
-            - homeassistant.action:
-                action: alarmo.arm
+            - homeassistant.event:
+                event: esphome.property_panel
                 data:
-                  entity_id: ${alarm_panel}
-                data_template:
-                  code: "{{ c }}"
-                  mode: "{{ m }}"
-                variables:
-                  c: !lambda "return id(g_code);"
-                  m: !lambda "return std::string(panel::ha_arm_mode(id(g_arm_mode)));"
+                  action: arm
+                  mode: !lambda "return std::string(panel::event_arm_mode(id(g_arm_mode)));"
+                  code: !lambda "return id(g_code);"
       - script.execute: code_verdict
 
   # Alarmo does not reply to a service call, so a code that changes nothing is
@@ -320,18 +298,15 @@ script:
 # =============================================================================
 
   # Skip the rest of the exit delay. Alarmo's own service takes skip_delay;
-  # there is no standard alarm_control_panel equivalent.
+  # there is no standard alarm_control_panel equivalent, so on another alarm
+  # the integration logs it and does nothing.
   - id: arm_now
     then:
-      - homeassistant.action:
-          action: alarmo.arm
+      - homeassistant.event:
+          event: esphome.property_panel
           data:
-            entity_id: ${alarm_panel}
-            skip_delay: "true"
-          data_template:
-            mode: "{{ m }}"
-          variables:
-            m: !lambda "return std::string(panel::ha_arm_mode(id(g_arm_mode)));"
+            action: arm_now
+            mode: !lambda "return std::string(panel::event_arm_mode(id(g_arm_mode)));"
 
   # Cancelling an exit delay is a disarm, and a disarm needs a code - which
   # this panel no longer keeps. So Cancel goes to the keypad rather than

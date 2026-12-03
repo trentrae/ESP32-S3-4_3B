@@ -66,6 +66,6 @@
       flex_flow: ROW
       flex_align_track: CENTER
     widgets:
-      - !include { file: _climate_zone.yaml, vars: { n: "1", zone: "0", name: "${climate1_name}", entity: "${climate1_entity}" } }
-      - !include { file: _climate_zone.yaml, vars: { n: "2", zone: "1", name: "${climate2_name}", entity: "${climate2_entity}" } }
-      - !include { file: _climate_zone.yaml, vars: { n: "3", zone: "2", name: "${climate3_name}", entity: "${climate3_entity}" } }
+      - !include { file: _climate_zone.yaml, vars: { n: "1", zone: "0" } }
+      - !include { file: _climate_zone.yaml, vars: { n: "2", zone: "1" } }
+      - !include { file: _climate_zone.yaml, vars: { n: "3", zone: "2" } }

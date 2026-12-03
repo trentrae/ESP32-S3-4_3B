@@ -1,13 +1,25 @@
 # =============================================================================
-# Elk Ridge panel
+# Elk Ridge panel - built from this checkout
 #
 #   esphome run elk-ridge.yaml          (USB the first time, OTA after)
 #
-# A device is a property + a board + the shared core. To add a house, copy
-# this file and properties/_template.yaml - see README.md "Adding a property".
+# Wi-Fi and the API key come from secrets.yaml. What the panel shows - which
+# doors, lights and zones - is set in Home Assistant by the Property Panel
+# integration, not here.
 # =============================================================================
 
+substitutions:
+  device_name: "elk-ridge-panel"
+  friendly_name: "Elk Ridge Panel"
+
+# The component's local copy, so uncommitted changes to panel.h are built.
+external_components:
+  - source:
+      type: local
+      path: components
+    components: [property_panel]
+
 packages:
-  property: !include properties/elk-ridge.yaml
-  board:    !include boards/waveshare-4.3b.yaml
-  core:     !include packages/core.yaml
+  board:   !include boards/waveshare-4.3b.yaml
+  core:    !include packages/core.yaml
+  network: !include packages/net_secrets.yaml

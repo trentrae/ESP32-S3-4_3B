@@ -1,0 +1,40 @@
+# =============================================================================
+# Property Panel - Waveshare 7B (1024 x 600), prebuilt firmware
+#
+# The binary the web installer flashes, and the config the ESPHome Device
+# Builder adopts. Identical at every property: no Wi-Fi, no key, no house.
+#
+#   Wi-Fi      entered in the installer, or on the panel's setup hotspot
+#   API key    set by Home Assistant when the panel is added
+#   Entities   chosen in the Property Panel integration
+#
+# Built by .github/workflows/firmware.yml. To build it yourself instead, use
+# a device file with packages/net_secrets.yaml (see elk-ridge.yaml).
+# =============================================================================
+
+substitutions:
+  device_name: "property-panel"
+  friendly_name: "Property Panel"
+
+esphome:
+  # property-panel-a1b2c3, so two panels on one network never collide.
+  name_add_mac_suffix: true
+
+# From GitHub, because this file is also loaded as a remote package by an
+# adopted config, where a local path would not exist. The CI build swaps in
+# the checkout so a release is built from its own commit.
+external_components:
+  - source: github://trentrae/ESP32-S3-4_3B@main
+    components: [property_panel]
+    refresh: 1d
+
+# "Adopt" in the ESPHome Device Builder writes a short config that pulls this
+# file, so the panel can be rebuilt and updated from Home Assistant.
+dashboard_import:
+  package_import_url: github://trentrae/ESP32-S3-4_3B/property-panel-7b.yaml@main
+  import_full_config: false
+
+packages:
+  board:   !include boards/waveshare-7b.yaml
+  core:    !include packages/core.yaml
+  network: !include packages/net_provisioned.yaml

@@ -6,7 +6,7 @@
 # =============================================================================
 # One ON/OFF light card - 246 x 124, radius 15
 #
-# vars: n (7-12, for ids), name, entity, idx (0-11, the sweep-mask bit), icon
+# vars: n (7-12, for ids), idx (0-11, the slot), icon
 #
 # design/open-questions.md #3: "A non-dimmable light needs a variant with just
 # the toggle." This is that variant. Same card, same footprint, same tap
@@ -42,11 +42,13 @@ obj:
               id: toggle_sweep
               idx: ${idx}
         else:
-          - homeassistant.action:
-              # Works for a switch.* or an undimmed light.* in an on/off slot.
-              action: homeassistant.toggle
-              data:
-                entity_id: ${entity}
+          # The integration toggles whatever entity sits in this slot - a
+          # switch.* or a light.* without brightness.
+          - script.execute:
+              id: send_slot
+              action: light_toggle
+              idx: ${idx}
+              value: ""
   layout:
     type: FLEX
     pad_row: 0
@@ -75,7 +77,7 @@ obj:
               text_color: c_text_disabled
           - label:
               id: light${n}_name
-              text: "${name}"
+              text: ""                     # set from the configuration
               text_font: f_row
               text_color: c_light_off_name
               flex_grow: 1

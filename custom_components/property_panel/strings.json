@@ -1,0 +1,299 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choose a panel",
+        "description": "Panels appear here once they are added to the ESPHome integration.",
+        "data": {
+          "device_id": "Panel"
+        }
+      },
+      "general": {
+        "title": "Property",
+        "description": "How this property's panel behaves. The alarm is optional; without one the panel still shows doors, lights and climate.",
+        "data": {
+          "property_name": "Property name",
+          "alarm_entity": "Alarm",
+          "code_length": "Code length",
+          "zone_count": "Alarm zones",
+          "exit_delay_stay": "Stay exit delay",
+          "exit_delay_away": "Away exit delay"
+        },
+        "data_description": {
+          "property_name": "Shown in the panel's header, in capitals.",
+          "alarm_entity": "An Alarmo entity gets mode and arm-now support; any other alarm panel uses the standard arm and disarm actions.",
+          "code_length": "The keypad sends the code as soon as this many digits are entered.",
+          "zone_count": "What the Home screen counts (\"All 12 zones clear\"). 0 counts the doors on the panel.",
+          "exit_delay_stay": "Label only - the alarm owns the real delay. Keep it in step.",
+          "exit_delay_away": "Label only - the alarm owns the real delay. Keep it in step."
+        }
+      },
+      "doors": {
+        "title": "Doors",
+        "description": "Up to four locks, garage doors (covers) or door contact sensors, in the order they should appear.",
+        "data": {
+          "doors": "Doors"
+        }
+      },
+      "door_details": {
+        "title": "Door names",
+        "description": "{doors}",
+        "data": {
+          "door_1_name": "Door 1 name",
+          "door_1_contact": "Door 1 contact sensor",
+          "door_2_name": "Door 2 name",
+          "door_2_contact": "Door 2 contact sensor",
+          "door_3_name": "Door 3 name",
+          "door_3_contact": "Door 3 contact sensor",
+          "door_4_name": "Door 4 name",
+          "door_4_contact": "Door 4 contact sensor"
+        },
+        "data_description": {
+          "door_1_contact": "The sensor that says the door is physically open. A lock only knows whether it is thrown. Leave empty if there is none.",
+          "door_2_contact": "The sensor that says the door is physically open. A lock only knows whether it is thrown. Leave empty if there is none.",
+          "door_3_contact": "The sensor that says the door is physically open. A lock only knows whether it is thrown. Leave empty if there is none.",
+          "door_4_contact": "The sensor that says the door is physically open. A lock only knows whether it is thrown. Leave empty if there is none."
+        }
+      },
+      "lights": {
+        "title": "Lights",
+        "description": "Up to twelve lights or switches. Lights that dim get a brightness slider and are placed first.",
+        "data": {
+          "lights": "Lights"
+        }
+      },
+      "light_names": {
+        "title": "Light names",
+        "description": "{lights}",
+        "data": {
+          "light_1_name": "Light 1 name",
+          "light_2_name": "Light 2 name",
+          "light_3_name": "Light 3 name",
+          "light_4_name": "Light 4 name",
+          "light_5_name": "Light 5 name",
+          "light_6_name": "Light 6 name",
+          "light_7_name": "Light 7 name",
+          "light_8_name": "Light 8 name",
+          "light_9_name": "Light 9 name",
+          "light_10_name": "Light 10 name",
+          "light_11_name": "Light 11 name",
+          "light_12_name": "Light 12 name"
+        }
+      },
+      "climate": {
+        "title": "Climate",
+        "description": "Up to three thermostats. With none, the panel's Climate tab is hidden.",
+        "data": {
+          "climates": "Thermostats"
+        }
+      },
+      "climate_names": {
+        "title": "Thermostat names",
+        "description": "{zones}",
+        "data": {
+          "climate_1_name": "Thermostat 1 name",
+          "climate_2_name": "Thermostat 2 name",
+          "climate_3_name": "Thermostat 3 name"
+        }
+      },
+      "sensors": {
+        "title": "Sensors",
+        "description": "All optional. Anything left empty is simply not shown.",
+        "data": {
+          "outside_temp": "Outside temperature",
+          "feels_like": "Feels-like temperature",
+          "propane_level": "Propane tank level",
+          "propane_full": "Full tank depth",
+          "propane_temp": "Propane tank temperature",
+          "ambient_lux": "Light level",
+          "presence": "Presence near the panel"
+        },
+        "data_description": {
+          "propane_level": "A sensor in % is shown as it is. Any other unit is treated as a depth and divided by the full tank depth.",
+          "propane_full": "Only used when the tank level is not in %.",
+          "ambient_lux": "Switches the panel between its day and night themes.",
+          "presence": "A motion or occupancy sensor. Wakes the panel when it turns on."
+        }
+      },
+      "behaviour": {
+        "title": "Behaviour",
+        "data": {
+          "idle_return": "Return to Home after",
+          "sleep_after": "Sleep after",
+          "sleep_backlight": "Backlight off while asleep",
+          "stale_after": "Doors read unknown after Home Assistant is unreachable for",
+          "climate_min": "Lowest setpoint",
+          "climate_max": "Highest setpoint",
+          "propane_amber": "Propane amber below",
+          "propane_red": "Propane red below",
+          "lux_day": "Day theme above",
+          "lux_night": "Night theme below"
+        },
+        "data_description": {
+          "sleep_after": "0 never sleeps. The panel never sleeps during arming, a countdown or an alarm."
+        }
+      }
+    },
+    "error": {
+      "too_many_doors": "The panel has room for four doors.",
+      "too_many_lights": "The panel has room for twelve lights.",
+      "too_many_zones": "The panel has room for three thermostats."
+    },
+    "abort": {
+      "no_panels": "No unconfigured panel found. Flash the Property Panel firmware, add the panel in the ESPHome integration, then try again.",
+      "already_configured": "This panel is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Configure panel",
+        "menu_options": {
+          "general": "Property and alarm",
+          "doors": "Doors",
+          "lights": "Lights",
+          "climate": "Climate",
+          "sensors": "Sensors",
+          "behaviour": "Behaviour",
+          "save": "Save and send to the panel"
+        }
+      },
+      "general": {
+        "title": "Property",
+        "description": "How this property's panel behaves. The alarm is optional; without one the panel still shows doors, lights and climate.",
+        "data": {
+          "property_name": "Property name",
+          "alarm_entity": "Alarm",
+          "code_length": "Code length",
+          "zone_count": "Alarm zones",
+          "exit_delay_stay": "Stay exit delay",
+          "exit_delay_away": "Away exit delay"
+        },
+        "data_description": {
+          "property_name": "Shown in the panel's header, in capitals.",
+          "alarm_entity": "An Alarmo entity gets mode and arm-now support; any other alarm panel uses the standard arm and disarm actions.",
+          "code_length": "The keypad sends the code as soon as this many digits are entered.",
+          "zone_count": "What the Home screen counts (\"All 12 zones clear\"). 0 counts the doors on the panel.",
+          "exit_delay_stay": "Label only - the alarm owns the real delay. Keep it in step.",
+          "exit_delay_away": "Label only - the alarm owns the real delay. Keep it in step."
+        }
+      },
+      "doors": {
+        "title": "Doors",
+        "description": "Up to four locks, garage doors (covers) or door contact sensors, in the order they should appear.",
+        "data": {
+          "doors": "Doors"
+        }
+      },
+      "door_details": {
+        "title": "Door names",
+        "description": "{doors}",
+        "data": {
+          "door_1_name": "Door 1 name",
+          "door_1_contact": "Door 1 contact sensor",
+          "door_2_name": "Door 2 name",
+          "door_2_contact": "Door 2 contact sensor",
+          "door_3_name": "Door 3 name",
+          "door_3_contact": "Door 3 contact sensor",
+          "door_4_name": "Door 4 name",
+          "door_4_contact": "Door 4 contact sensor"
+        },
+        "data_description": {
+          "door_1_contact": "The sensor that says the door is physically open. A lock only knows whether it is thrown. Leave empty if there is none.",
+          "door_2_contact": "The sensor that says the door is physically open. A lock only knows whether it is thrown. Leave empty if there is none.",
+          "door_3_contact": "The sensor that says the door is physically open. A lock only knows whether it is thrown. Leave empty if there is none.",
+          "door_4_contact": "The sensor that says the door is physically open. A lock only knows whether it is thrown. Leave empty if there is none."
+        }
+      },
+      "lights": {
+        "title": "Lights",
+        "description": "Up to twelve lights or switches. Lights that dim get a brightness slider and are placed first.",
+        "data": {
+          "lights": "Lights"
+        }
+      },
+      "light_names": {
+        "title": "Light names",
+        "description": "{lights}",
+        "data": {
+          "light_1_name": "Light 1 name",
+          "light_2_name": "Light 2 name",
+          "light_3_name": "Light 3 name",
+          "light_4_name": "Light 4 name",
+          "light_5_name": "Light 5 name",
+          "light_6_name": "Light 6 name",
+          "light_7_name": "Light 7 name",
+          "light_8_name": "Light 8 name",
+          "light_9_name": "Light 9 name",
+          "light_10_name": "Light 10 name",
+          "light_11_name": "Light 11 name",
+          "light_12_name": "Light 12 name"
+        }
+      },
+      "climate": {
+        "title": "Climate",
+        "description": "Up to three thermostats. With none, the panel's Climate tab is hidden.",
+        "data": {
+          "climates": "Thermostats"
+        }
+      },
+      "climate_names": {
+        "title": "Thermostat names",
+        "description": "{zones}",
+        "data": {
+          "climate_1_name": "Thermostat 1 name",
+          "climate_2_name": "Thermostat 2 name",
+          "climate_3_name": "Thermostat 3 name"
+        }
+      },
+      "sensors": {
+        "title": "Sensors",
+        "description": "All optional. Anything left empty is simply not shown.",
+        "data": {
+          "outside_temp": "Outside temperature",
+          "feels_like": "Feels-like temperature",
+          "propane_level": "Propane tank level",
+          "propane_full": "Full tank depth",
+          "propane_temp": "Propane tank temperature",
+          "ambient_lux": "Light level",
+          "presence": "Presence near the panel"
+        },
+        "data_description": {
+          "propane_level": "A sensor in % is shown as it is. Any other unit is treated as a depth and divided by the full tank depth.",
+          "propane_full": "Only used when the tank level is not in %.",
+          "ambient_lux": "Switches the panel between its day and night themes.",
+          "presence": "A motion or occupancy sensor. Wakes the panel when it turns on."
+        }
+      },
+      "behaviour": {
+        "title": "Behaviour",
+        "data": {
+          "idle_return": "Return to Home after",
+          "sleep_after": "Sleep after",
+          "sleep_backlight": "Backlight off while asleep",
+          "stale_after": "Doors read unknown after Home Assistant is unreachable for",
+          "climate_min": "Lowest setpoint",
+          "climate_max": "Highest setpoint",
+          "propane_amber": "Propane amber below",
+          "propane_red": "Propane red below",
+          "lux_day": "Day theme above",
+          "lux_night": "Night theme below"
+        },
+        "data_description": {
+          "sleep_after": "0 never sleeps. The panel never sleeps during arming, a countdown or an alarm."
+        }
+      }
+    },
+    "error": {
+      "too_many_doors": "The panel has room for four doors.",
+      "too_many_lights": "The panel has room for twelve lights.",
+      "too_many_zones": "The panel has room for three thermostats."
+    }
+  },
+  "issues": {
+    "protocol_mismatch": {
+      "title": "{panel} needs a matching update",
+      "description": "The panel firmware speaks protocol {panel_protocol} and this integration speaks {protocol}, so the panel is ignoring its configuration. Update whichever is older - the firmware from the Property Panel installer or ESPHome Device Builder, or the integration from HACS."
+    }
+  }
+}

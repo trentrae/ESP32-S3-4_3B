@@ -1,5 +1,5 @@
 # =============================================================================
-# climate.yaml - three thermostat zones, full control
+# climate.yaml - up to three thermostat zones, full control
 #
 # Not part of the design package; built from its vocabulary. See
 # docs/DIVERGENCES.md.
@@ -9,11 +9,11 @@
 # and it is not - so this page degrades to "--" when the link drops, which is
 # honest, rather than pretending to hold a setpoint it cannot enforce.
 #
-# Four values come back per zone:
-#   state                 heat_cool / heat / cool / off
-#   current_temperature   what the room is
-#   temperature           what it is set to
-#   hvac_action           what it is doing now: heating / cooling / idle
+# Four values come back per zone, in pp_climate (packages/link.yaml):
+#   mode      heat_cool / heat / cool / off
+#   current   what the room is
+#   target    what it is set to
+#   action    what it is doing now: heating / cooling / idle
 #
 # The last two get confused constantly, which is why the setpoint is a number
 # you press and the action is a chip you cannot.
@@ -24,120 +24,31 @@ globals:
     type: float[3]
     restore_value: false
     initial_value: "{0, 0, 0}"
+  - id: g_climate_current
+    type: float[3]
+    restore_value: false
+    initial_value: "{-1000, -1000, -1000}"
+  - id: g_climate_mode
+    type: std::string[3]
+    restore_value: false
+  - id: g_climate_action
+    type: std::string[3]
+    restore_value: false
 
-  # Which zones this property has. An unused zone (entity none.unused) is
-  # hidden at boot and the remaining cards widen to fill the row; with none at
+  # A nudge is waiting to be sent, so an echo of the OLD setpoint from Home
+  # Assistant must not snap the number back under the user's finger.
+  - id: g_climate_dirty
+    type: bool[3]
+    restore_value: false
+    initial_value: "{false, false, false}"
+
+  # Which zones this property has - set from g_cfg by apply_config. An unused
+  # zone is hidden and the remaining cards widen to fill the row; with none at
   # all, the CLIMATE tab goes too.
   - id: g_climate_used
     type: bool[3]
     restore_value: false
-    initial_value: >-
-      {panel::slot_used("${climate1_entity}"), panel::slot_used("${climate2_entity}"),
-       panel::slot_used("${climate3_entity}")}
-
-text_sensor:
-  - platform: homeassistant
-    id: climate1_mode
-    entity_id: ${climate1_entity}
-    internal: true
-    on_value:
-      - script.execute: refresh_climate
-
-  - platform: homeassistant
-    id: climate1_action
-    entity_id: ${climate1_entity}
-    attribute: hvac_action
-    internal: true
-    on_value:
-      - script.execute: refresh_climate
-
-  - platform: homeassistant
-    id: climate2_mode
-    entity_id: ${climate2_entity}
-    internal: true
-    on_value:
-      - script.execute: refresh_climate
-
-  - platform: homeassistant
-    id: climate2_action
-    entity_id: ${climate2_entity}
-    attribute: hvac_action
-    internal: true
-    on_value:
-      - script.execute: refresh_climate
-
-  - platform: homeassistant
-    id: climate3_mode
-    entity_id: ${climate3_entity}
-    internal: true
-    on_value:
-      - script.execute: refresh_climate
-
-  - platform: homeassistant
-    id: climate3_action
-    entity_id: ${climate3_entity}
-    attribute: hvac_action
-    internal: true
-    on_value:
-      - script.execute: refresh_climate
-
-sensor:
-  - platform: homeassistant
-    id: climate1_current
-    entity_id: ${climate1_entity}
-    attribute: current_temperature
-    internal: true
-    on_value:
-      - script.execute: refresh_climate
-
-  - platform: homeassistant
-    id: climate1_target
-    entity_id: ${climate1_entity}
-    attribute: temperature
-    internal: true
-    on_value:
-      # HA owns the setpoint; the local copy only exists so +/- has something
-      # to move between round trips.
-      - lambda: "id(g_climate_setpoint)[0] = x;"
-      - script.execute: refresh_climate
-
-  - platform: homeassistant
-    id: climate2_current
-    entity_id: ${climate2_entity}
-    attribute: current_temperature
-    internal: true
-    on_value:
-      - script.execute: refresh_climate
-
-  - platform: homeassistant
-    id: climate2_target
-    entity_id: ${climate2_entity}
-    attribute: temperature
-    internal: true
-    on_value:
-      # HA owns the setpoint; the local copy only exists so +/- has something
-      # to move between round trips.
-      - lambda: "id(g_climate_setpoint)[1] = x;"
-      - script.execute: refresh_climate
-
-  - platform: homeassistant
-    id: climate3_current
-    entity_id: ${climate3_entity}
-    attribute: current_temperature
-    internal: true
-    on_value:
-      - script.execute: refresh_climate
-
-  - platform: homeassistant
-    id: climate3_target
-    entity_id: ${climate3_entity}
-    attribute: temperature
-    internal: true
-    on_value:
-      # HA owns the setpoint; the local copy only exists so +/- has something
-      # to move between round trips.
-      - lambda: "id(g_climate_setpoint)[2] = x;"
-      - script.execute: refresh_climate
+    initial_value: "{false, false, false}"
 
 script:
   # Nudge and push. The local value moves immediately so the number responds to
@@ -150,9 +61,11 @@ script:
     then:
       - lambda: |-
           float t = id(g_climate_setpoint)[zone] + delta;
-          if (t < ${climate_min_temp}) t = ${climate_min_temp};
-          if (t > ${climate_max_temp}) t = ${climate_max_temp};
+          const float lo = id(g_cfg).climate_min, hi = id(g_cfg).climate_max;
+          if (t < lo) t = lo;
+          if (t > hi) t = hi;
           id(g_climate_setpoint)[zone] = t;
+          id(g_climate_dirty)[zone] = true;
       - script.execute: refresh_climate
       - if:
           condition: { lambda: "return zone == 0;" }
@@ -164,69 +77,53 @@ script:
           condition: { lambda: "return zone == 2;" }
           then: [ script.execute: climate3_push ]
 
-  # Debounced per zone: five presses on one zone is one service call, and
-  # adjusting another zone does not cancel this one.
+  # Debounced per zone: five presses on one zone is one call, and adjusting
+  # another zone does not cancel this one. Three scripts because a restart-
+  # mode script is the debounce, and that is per script, not per argument.
   - id: climate1_push
     mode: restart
     then:
       - delay: 900ms
-      - homeassistant.action:
-          action: climate.set_temperature
-          data:
-            entity_id: ${climate1_entity}
-          data_template:
-            temperature: "{{ t }}"
-          variables:
-            t: !lambda "return id(g_climate_setpoint)[0];"
-      - script.execute:
-          id: log_event
-          text: !lambda |-
-            return std::string("${climate1_name} set to ") +
-                   panel::whole(id(g_climate_setpoint)[0]) + "°";
-          src: "${climate1_name}"
-          cat: 2
+      - script.execute: { id: climate_send, zone: 0 }
 
-  # Debounced per zone: five presses on one zone is one service call, and
-  # adjusting another zone does not cancel this one.
   - id: climate2_push
     mode: restart
     then:
       - delay: 900ms
-      - homeassistant.action:
-          action: climate.set_temperature
-          data:
-            entity_id: ${climate2_entity}
-          data_template:
-            temperature: "{{ t }}"
-          variables:
-            t: !lambda "return id(g_climate_setpoint)[1];"
-      - script.execute:
-          id: log_event
-          text: !lambda |-
-            return std::string("${climate2_name} set to ") +
-                   panel::whole(id(g_climate_setpoint)[1]) + "°";
-          src: "${climate2_name}"
-          cat: 2
+      - script.execute: { id: climate_send, zone: 1 }
 
-  # Debounced per zone: five presses on one zone is one service call, and
-  # adjusting another zone does not cancel this one.
   - id: climate3_push
     mode: restart
     then:
       - delay: 900ms
-      - homeassistant.action:
-          action: climate.set_temperature
-          data:
-            entity_id: ${climate3_entity}
-          data_template:
-            temperature: "{{ t }}"
-          variables:
-            t: !lambda "return id(g_climate_setpoint)[2];"
+      - script.execute: { id: climate_send, zone: 2 }
+
+  - id: climate_send
+    mode: queued
+    parameters:
+      zone: int
+    then:
+      - lambda: "id(g_climate_dirty)[zone] = false;"
+      - script.execute:
+          id: send_slot
+          action: climate_target
+          idx: !lambda "return zone;"
+          value: !lambda "return panel::whole(id(g_climate_setpoint)[zone]);"
       - script.execute:
           id: log_event
           text: !lambda |-
-            return std::string("${climate3_name} set to ") +
-                   panel::whole(id(g_climate_setpoint)[2]) + "°";
-          src: "${climate3_name}"
+            return std::string(id(g_cfg).climate_name[zone]) + " set to " +
+                   panel::whole(id(g_climate_setpoint)[zone]) + "\xC2\xB0";
+          src: !lambda "return std::string(id(g_cfg).climate_name[zone]);"
           cat: 2
 
+  - id: climate_set_mode
+    parameters:
+      zone: int
+      mode: string
+    then:
+      - script.execute:
+          id: send_slot
+          action: climate_mode
+          idx: !lambda "return zone;"
+          value: !lambda "return mode;"

@@ -53,7 +53,7 @@
           on_click:
             - script.execute: lock_all
 
-- !include { file: _door_card.yaml, vars: { n: "1", idx: "0", x: "16",  y: "118", name: "${door1_name}" } }
-- !include { file: _door_card.yaml, vars: { n: "2", idx: "1", x: "408", y: "118", name: "${door2_name}" } }
-- !include { file: _door_card.yaml, vars: { n: "3", idx: "2", x: "16",  y: "254", name: "${door3_name}" } }
-- !include { file: _door_card.yaml, vars: { n: "4", idx: "3", x: "408", y: "254", name: "${door4_name}" } }
+- !include { file: _door_card.yaml, vars: { n: "1", idx: "0", x: "16",  y: "118" } }
+- !include { file: _door_card.yaml, vars: { n: "2", idx: "1", x: "408", y: "118" } }
+- !include { file: _door_card.yaml, vars: { n: "3", idx: "2", x: "16",  y: "254" } }
+- !include { file: _door_card.yaml, vars: { n: "4", idx: "3", x: "408", y: "254" } }

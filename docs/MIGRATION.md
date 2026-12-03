@@ -139,3 +139,27 @@ The old `substitutions.yaml` is no longer read and can be deleted once
 `properties/elk-ridge.yaml` is confirmed. The 7B's previous config lives in
 the `esphome-rental-display` repo, `waveshare7b/`; `properties/emeraldtide.yaml`
 was built from it.
+
+---
+
+## Later still: configured from Home Assistant (2.2)
+
+The property files from 2.1 are gone. Each panel now runs the same prebuilt
+firmware, and the Property Panel integration supplies everything a property
+file used to:
+
+| 2.1 property file | 2.2 |
+|---|---|
+| `door1_entity`, `door1_contact`, `door1_name`, `door1_kind` | Integration → Doors. Kind is read from the entity's domain. |
+| `light1_entity` ... `light12_entity` | Integration → Lights. Dimmable lights go to the brightness cards automatically. |
+| `climate1_entity` ... | Integration → Climate. |
+| `alarm_panel`, `code_length`, `zone_count`, `exit_delay_*` | Integration → Property and alarm. |
+| `outside_temp`, `propane_*`, `ambient_lux`, `presence_entity` | Integration → Sensors. |
+| `idle_return_home`, `sleep_*`, `door*_stale_after`, `climate_*_temp`, `theme_*` | Integration → Behaviour. Staleness is one window for all doors now. |
+| `all_locks` | Derived: every lock-type door. |
+| `none.unused` | Leave the slot out. |
+
+To move a panel across: flash it (or OTA a self-built `elk-ridge.yaml`
+build), add the integration, and copy the values from your old
+`properties/<house>.yaml` into the forms. The old files are gitignored and no
+longer read.

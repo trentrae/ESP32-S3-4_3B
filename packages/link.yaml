@@ -1,0 +1,304 @@
+# =============================================================================
+# link.yaml - the panel's only connection to the house
+#
+# Every fact the panel shows arrives here, pushed by the Property Panel
+# integration (custom_components/property_panel/) as an API action, and every
+# tap that should change something leaves as an `esphome.property_panel`
+# event. docs/PROTOCOL.md is the contract; keep this file and the integration
+# in step with it.
+#
+# Nothing below names an entity. That is the point: this firmware is the same
+# at every property, and the integration decides which lock is door 1.
+#
+# The actions only store values and call the same refresh scripts the old
+# homeassistant sensors called. Whether a raw "unlocked" means a red card is
+# still decided in panel.h and ui_scripts.yaml, not here and not in Python.
+# =============================================================================
+
+globals:
+  # Restored from flash, so a reboot with Home Assistant down still draws the
+  # right cards with the right names. panel::Config, panel.h.
+  - id: g_cfg
+    type: panel::Config
+    restore_value: true
+    initial_value: "panel::default_config()"
+
+  # True once this connection has delivered a pp_config. Until then the panel
+  # keeps saying hello.
+  - id: g_cfg_live
+    type: bool
+    restore_value: false
+    initial_value: "false"
+
+  # --- environment (pp_env) - -1000 means "no value" ------------------------
+  - id: g_outside
+    type: float
+    restore_value: false
+    initial_value: "-1000"
+  - id: g_feels
+    type: float
+    restore_value: false
+    initial_value: "-1000"
+  - id: g_lux
+    type: float
+    restore_value: false
+    initial_value: "-1000"
+  - id: g_propane
+    type: float
+    restore_value: false
+    initial_value: "-1000"
+  - id: g_propane_meta
+    type: std::string
+    restore_value: false
+    initial_value: '""'
+
+api:
+  on_client_connected:
+    - lambda: "id(g_api_down_since) = 0; id(g_cfg_live) = false;"
+    - script.execute: refresh_header
+    - script.execute: say_hello
+  on_client_disconnected:
+    - lambda: "id(g_api_down_since) = millis();"
+    - script.execute: refresh_header
+
+  actions:
+    # -------------------------------------------------------------------------
+    # pp_config - layout, names and settings. Saved to flash.
+    # -------------------------------------------------------------------------
+    - action: pp_config
+      variables:
+        protocol: int
+        property: string
+        door_names: string[]
+        door_kinds: int[]
+        light_names: string[]
+        climate_names: string[]
+        code_length: int
+        zone_count: int
+        exit_delay_stay: int
+        exit_delay_away: int
+        idle_return: int
+        sleep_after: int
+        sleep_backlight: bool
+        stale_after: int
+        climate_min: int
+        climate_max: int
+        has_propane: bool
+        propane_amber: int
+        propane_red: int
+        lux_day: int
+        lux_night: int
+      then:
+        - if:
+            condition:
+              lambda: "return protocol == panel::PROTOCOL;"
+            then:
+              - lambda: |-
+                  panel::Config c = panel::default_config();
+                  c.protocol = panel::PROTOCOL;
+                  panel::set_name(c.property, property.str());
+                  for (int i = 0; i < panel::DOORS; i++) {
+                    const bool named = i < (int) door_names.size() && !door_names[i].empty();
+                    const int kind = i < (int) door_kinds.size() ? door_kinds[i] : panel::KIND_UNUSED;
+                    c.door_kind[i] = named ? (int8_t) kind : panel::KIND_UNUSED;
+                    if (named) panel::set_name(c.door_name[i], door_names[i]);
+                  }
+                  for (int i = 0; i < panel::LIGHTS && i < (int) light_names.size(); i++)
+                    panel::set_name(c.light_name[i], light_names[i]);
+                  for (int i = 0; i < panel::ZONES && i < (int) climate_names.size(); i++)
+                    panel::set_name(c.climate_name[i], climate_names[i]);
+                  c.code_length = (uint8_t) std::max<int32_t>(4, std::min<int32_t>(8, code_length));
+                  c.zone_count = (uint8_t) std::max<int32_t>(0, zone_count);
+                  c.exit_delay_stay = (uint16_t) std::max<int32_t>(0, exit_delay_stay);
+                  c.exit_delay_away = (uint16_t) std::max<int32_t>(0, exit_delay_away);
+                  c.idle_return = (uint16_t) std::max<int32_t>(10, idle_return);
+                  c.sleep_after = (uint16_t) std::max<int32_t>(0, sleep_after);
+                  c.sleep_backlight = sleep_backlight;
+                  c.stale_after = (uint16_t) std::max<int32_t>(30, stale_after);
+                  c.climate_min = (int16_t) climate_min;
+                  c.climate_max = (int16_t) std::max<int32_t>(climate_min, climate_max);
+                  c.has_propane = has_propane;
+                  c.propane_amber = (uint8_t) propane_amber;
+                  c.propane_red = (uint8_t) propane_red;
+                  c.lux_day = (uint16_t) lux_day;
+                  c.lux_night = (uint16_t) lux_night;
+                  id(g_cfg) = c;
+                  id(g_cfg_live) = true;
+                  ESP_LOGI("link", "configuration received for %s", c.property);
+              - script.execute: apply_config
+            else:
+              - logger.log:
+                  level: WARN
+                  format: "pp_config protocol %d ignored; this firmware speaks %d - update one of them"
+                  args: ["(int) protocol", "panel::PROTOCOL"]
+
+    # -------------------------------------------------------------------------
+    # Slots
+    # -------------------------------------------------------------------------
+    - action: pp_door
+      variables:
+        slot: int
+        state: string
+        contact: string
+        battery: int
+        changed: int
+      then:
+        - if:
+            condition:
+              lambda: "return slot >= 0 && slot < panel::DOORS && id(g_door_used)[slot];"
+            then:
+              - script.execute:
+                  id: door_update
+                  idx: !lambda "return slot;"
+                  raw: !lambda "return state.str();"
+                  contact_raw: !lambda "return contact.str();"
+                  battery: !lambda "return battery;"
+                  changed: !lambda "return changed;"
+
+    - action: pp_light
+      variables:
+        slot: int
+        state: string
+        brightness: int
+      then:
+        - lambda: |-
+            if (slot < 0 || slot >= panel::LIGHTS) return;
+            id(g_light_on)[slot] = state == "on";
+            id(g_light_bri)[slot] = std::max<int32_t>(0, std::min<int32_t>(100, brightness));
+        - script.execute: refresh_lights
+
+    - action: pp_climate
+      variables:
+        slot: int
+        mode: string
+        action: string
+        current: float
+        target: float
+      then:
+        - lambda: |-
+            if (slot < 0 || slot >= panel::ZONES) return;
+            id(g_climate_mode)[slot] = mode.str();
+            id(g_climate_action)[slot] = action.str();
+            id(g_climate_current)[slot] = current;
+            // Home Assistant owns the setpoint; the local copy only exists so
+            // +/- has something to move between round trips. Do not stomp a
+            // nudge that is still waiting to be sent.
+            if (!id(g_climate_dirty)[slot] && panel::has_value(target))
+              id(g_climate_setpoint)[slot] = target;
+        - script.execute: refresh_climate
+
+    - action: pp_alarm
+      variables:
+        state: string
+        countdown: int
+        trigger: string
+      then:
+        - lambda: |-
+            if (countdown > 0) id(g_countdown) = countdown;
+            if (!trigger.empty()) id(g_trigger_zone) = trigger.str();
+        - script.execute:
+            id: alarm_ingest
+            raw: !lambda "return state.str();"
+
+    - action: pp_env
+      variables:
+        outside: float
+        feels: float
+        lux: float
+        propane: float
+        propane_meta: string
+      then:
+        - lambda: |-
+            const float was = id(g_propane);
+            id(g_outside) = outside;
+            id(g_feels) = feels;
+            id(g_lux) = lux;
+            id(g_propane) = propane;
+            id(g_propane_meta) = propane_meta.str();
+            id(g_propane_was) = was;
+        - script.execute: refresh_home
+        - script.execute: refresh_climate
+        - script.execute: propane_bands
+        - script.execute: evaluate_theme
+
+    - action: pp_wake
+      then:
+        - script.execute: wake_panel
+
+script:
+  # Say hello until the integration answers with a configuration. The first
+  # one waits a moment: Home Assistant subscribes to the device's events just
+  # after the connection comes up, and an event sent before that is dropped.
+  - id: say_hello
+    mode: restart
+    then:
+      - delay: 3s
+      - while:
+          condition:
+            and:
+              - api.connected:
+              - lambda: "return !id(g_cfg_live);"
+          then:
+            - homeassistant.event:
+                event: esphome.property_panel
+                data:
+                  action: hello
+                  node: !lambda "return App.get_name();"
+                  protocol: !lambda "return std::to_string(panel::PROTOCOL);"
+                  board: "${board_name}"
+                  version: "${panel_version}"
+            - delay: 15s
+
+  # ---------------------------------------------------------------------------
+  # A configuration arrived (or was restored at boot). Everything that used to
+  # be a substitution or a compile-time label is re-applied from g_cfg here.
+  # ---------------------------------------------------------------------------
+  - id: apply_config
+    then:
+      - lambda: |-
+          const panel::Config &c = id(g_cfg);
+          for (int i = 0; i < panel::DOORS; i++)
+            id(g_door_used)[i] = c.door_kind[i] != panel::KIND_UNUSED;
+          uint16_t lights = 0;
+          for (int i = 0; i < panel::LIGHTS; i++)
+            if (c.light_name[i][0] != '\0') lights |= (1 << i);
+          id(g_light_used) = lights;
+          for (int i = 0; i < panel::ZONES; i++)
+            id(g_climate_used)[i] = c.climate_name[i][0] != '\0';
+      - script.execute: layout_slots
+      - script.execute: apply_labels
+      - script.execute: refresh_header
+      - script.execute: refresh_home
+      - script.execute: refresh_doors
+      - script.execute: refresh_lights
+      - script.execute: refresh_climate
+      - script.execute: refresh_arm_mode
+      - script.execute: refresh_code
+
+  # ---------------------------------------------------------------------------
+  # Outgoing - one event name, an `action` field, everything else as strings.
+  # ---------------------------------------------------------------------------
+  - id: send_door
+    parameters:
+      idx: int
+      command: string
+    then:
+      - homeassistant.event:
+          event: esphome.property_panel
+          data:
+            action: door
+            slot: !lambda "return std::to_string(idx);"
+            command: !lambda "return command;"
+
+  - id: send_slot
+    parameters:
+      action: string
+      idx: int
+      value: string
+    then:
+      - homeassistant.event:
+          event: esphome.property_panel
+          data:
+            action: !lambda "return action;"
+            slot: !lambda "return std::to_string(idx);"
+            value: !lambda "return value;"

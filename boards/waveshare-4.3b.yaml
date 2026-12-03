@@ -3,7 +3,7 @@
 #
 # Everything that changes when the panel changes: chip and PSRAM, display,
 # touch, backlight, the font sizes, and which build of the screens to load.
-# Nothing in here knows which house it is in - that is properties/.
+# Nothing in here knows which house it is in - that comes from Home Assistant.
 #
 # ESPHome ships a driver model for this exact board, so the RGB data pins, the
 # sync pins, the porch timings and the CH422G wiring for panel reset and panel
@@ -114,7 +114,7 @@ touchscreen:
 # touches the backlight any other way:
 #
 #   backlight_on      lit, at the level the current theme asks for
-#   backlight_off     dark, for sleep (honours ${sleep_backlight})
+#   backlight_off     dark, for sleep (honours the sleep_backlight setting)
 #   backlight_follow  the theme changed; re-apply its level if lit
 #   backlight_max     100%, whatever the theme - the alarm uses this
 #
@@ -126,9 +126,9 @@ touchscreen:
 # on this board the day and night themes differ by palette alone. See
 # docs/DIVERGENCES.md.
 #
-# If your board blanks oddly or will not come back, set sleep_backlight to
-# "false" in your property file: the sleep page alone still works, it is just
-# a lit black screen instead of a dark one.
+# If your board blanks oddly or will not come back, turn off "Backlight off
+# while asleep" in the integration's options: the sleep page alone still
+# works, it is just a lit black screen instead of a dark one.
 #
 # If you have wired a PWM dimmer to a spare GPIO, uncomment the two blocks at
 # the bottom, set ${backlight_pin}, and swap the script bodies for the
@@ -152,7 +152,7 @@ script:
     then:
       - if:
           condition:
-            lambda: "return ${sleep_backlight};"
+            lambda: "return id(g_cfg).sleep_backlight;"
           then:
             - switch.turn_off: panel_backlight
 

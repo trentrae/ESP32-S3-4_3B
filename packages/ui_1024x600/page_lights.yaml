@@ -99,16 +99,16 @@
       # --- dimmable: light.* ------------------------------------------------
       # Icons match the ones you already chose in the Home Assistant dashboard,
       # so the panel and the phone name the same fitting the same way.
-      - !include { file: _light_card.yaml,  vars: { n: "1", idx: "0",  name: "${light1_name}",  entity: "${light1_entity}",  icon: "\U000F179B" } }
-      - !include { file: _light_card.yaml,  vars: { n: "2", idx: "1",  name: "${light2_name}",  entity: "${light2_entity}",  icon: "\U000F179B" } }
-      - !include { file: _light_card.yaml,  vars: { n: "3", idx: "2",  name: "${light3_name}",  entity: "${light3_entity}",  icon: "\U000F1798" } }
-      - !include { file: _light_card.yaml,  vars: { n: "4", idx: "3",  name: "${light4_name}",  entity: "${light4_entity}",  icon: "\U000F179B" } }
-      - !include { file: _light_card.yaml,  vars: { n: "5", idx: "4",  name: "${light5_name}",  entity: "${light5_entity}",  icon: "\U000F179B" } }
-      - !include { file: _light_card.yaml,  vars: { n: "6", idx: "5",  name: "${light6_name}",  entity: "${light6_entity}",  icon: "\U000F179B" } }
+      - !include { file: _light_card.yaml,  vars: { n: "1", idx: "0",  icon: "\U000F179B" } }
+      - !include { file: _light_card.yaml,  vars: { n: "2", idx: "1",  icon: "\U000F179B" } }
+      - !include { file: _light_card.yaml,  vars: { n: "3", idx: "2",  icon: "\U000F1798" } }
+      - !include { file: _light_card.yaml,  vars: { n: "4", idx: "3",  icon: "\U000F179B" } }
+      - !include { file: _light_card.yaml,  vars: { n: "5", idx: "4",  icon: "\U000F179B" } }
+      - !include { file: _light_card.yaml,  vars: { n: "6", idx: "5",  icon: "\U000F179B" } }
       # --- on/off: switch.* -------------------------------------------------
-      - !include { file: _switch_card.yaml, vars: { n: "7", idx: "6",  name: "${light7_name}",  entity: "${light7_entity}",  icon: "\U000F1793" } }
-      - !include { file: _switch_card.yaml, vars: { n: "8", idx: "7",  name: "${light8_name}",  entity: "${light8_entity}",  icon: "\U000F179B" } }
-      - !include { file: _switch_card.yaml, vars: { n: "9", idx: "8",  name: "${light9_name}",  entity: "${light9_entity}",  icon: "\U000F095F" } }
-      - !include { file: _switch_card.yaml, vars: { n: "10", idx: "9", name: "${light10_name}", entity: "${light10_entity}", icon: "\U000F179B" } }
-      - !include { file: _switch_card.yaml, vars: { n: "11", idx: "10", name: "${light11_name}", entity: "${light11_entity}", icon: "\U000F1A37" } }
-      - !include { file: _switch_card.yaml, vars: { n: "12", idx: "11", name: "${light12_name}", entity: "${light12_entity}", icon: "\U000F0E2E" } }
+      - !include { file: _switch_card.yaml, vars: { n: "7", idx: "6",  icon: "\U000F1793" } }
+      - !include { file: _switch_card.yaml, vars: { n: "8", idx: "7",  icon: "\U000F179B" } }
+      - !include { file: _switch_card.yaml, vars: { n: "9", idx: "8",  icon: "\U000F095F" } }
+      - !include { file: _switch_card.yaml, vars: { n: "10", idx: "9", icon: "\U000F179B" } }
+      - !include { file: _switch_card.yaml, vars: { n: "11", idx: "10", icon: "\U000F1A37" } }
+      - !include { file: _switch_card.yaml, vars: { n: "12", idx: "11", icon: "\U000F0E2E" } }

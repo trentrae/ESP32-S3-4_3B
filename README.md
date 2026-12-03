@@ -26,7 +26,8 @@ network.
 
 1. **Flash the panel.** Open the installer page
    (`https://trentrae.github.io/ESP32-S3-4_3B/`) in Chrome or Edge, plug the
-   panel in over USB, choose 4.3" or 7", and click Install.
+   panel in over USB, choose 4.3" or 7", and click Install. On the 7", use
+   the USB-C port marked UART; the other one is not seen by the browser.
 2. **Wi-Fi.** The installer asks straight after flashing. If you skip that,
    the panel opens a `property-panel-…` hotspot; join it from a phone and pick
    the network there.

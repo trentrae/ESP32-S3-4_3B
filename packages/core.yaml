@@ -20,7 +20,7 @@
 substitutions:
   # Reported to Home Assistant as the project version, and in the hello
   # event. Bump with each release; the integration and firmware ship together.
-  panel_version: "2.2.0"
+  panel_version: "2.2.1"
 
 esphome:
   name: ${device_name}

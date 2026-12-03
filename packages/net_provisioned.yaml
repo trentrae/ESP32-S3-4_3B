@@ -17,8 +17,9 @@ wifi:
   reboot_timeout: 0s
   # Setup hotspot for when the installer's Wi-Fi step was skipped. Open, and
   # only up until the panel has joined a network or the window closes.
-  ap:
-    ssid: "${device_name}"
+  # No ssid on purpose: ESPHome then uses the device name with its MAC suffix
+  # (property-panel-a1b2c3), so two panels set up side by side don't collide.
+  ap: {}
 
 improv_serial:
 
